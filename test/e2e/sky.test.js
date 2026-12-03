@@ -25,9 +25,9 @@ var S = new Suite('sky');
   var title = await g.page.evaluate(function () {
     var b = document.querySelector('#rtsSky button'), o = { before: b && b.textContent };
     if (!b) return o;
-    b.click(); o.after = b.textContent; o.stored = window.localStorage.getItem('rtsSky');
+    b.click(); o.after = b.textContent; o.stored = window.localStorage.getItem('bw.sky');
     for (var i = 0; i < RTS_SKY_KEYS.length - 1; i++) b.click();      /* the rest of the way round */
-    o.back = b.textContent; o.storedBack = window.localStorage.getItem('rtsSky');
+    o.back = b.textContent; o.storedBack = window.localStorage.getItem('bw.sky');
     return o;
   });
 

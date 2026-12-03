@@ -29,7 +29,7 @@ function levels(page) {
     var A = _rtsA, B = A.amb;
     return { sfx: +A.sfx.gain.value.toFixed(3), mus: +A.mus.gain.value.toFixed(3), amb: B ? +B.bus.gain.value.toFixed(3) : null,
              music: !!A.music, muted: !!A.muted, open: !!document.getElementById('rtsSoundPanel') && !document.getElementById('rtsSoundPanel').hidden,
-             saved: localStorage.getItem('rtsSoundVol'), label: (document.getElementById('rtsMute') || {}).textContent || null,
+             saved: localStorage.getItem('bw.soundVol'), label: (document.getElementById('rtsMute') || {}).textContent || null,
              battle: !!document.getElementById('rtsMute') };
   });
 }
@@ -38,7 +38,7 @@ async function settle(page) { await page.waitForTimeout(250); }
 (async function () {
   var browser = await chromium.launch();
   var g = await openPage(browser, { width: 1200, height: 800 });
-  await g.page.evaluate(function () { try { localStorage.removeItem('rtsSoundVol'); } catch (e) {} });
+  await g.page.evaluate(function () { try { localStorage.removeItem('bw.soundVol'); } catch (e) {} });
   await g.start(7, 1);
   var p = g.page;
   await p.evaluate(function () { _rtsAudioInit(); _rtsAudioResume(); _rtsAmbTick(1); });

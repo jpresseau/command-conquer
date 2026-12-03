@@ -41,6 +41,8 @@
     <!-- Shown only while the device is offline and the saved copy is what is playing: offline.js -->
     <p class="diffnote" id="rtsOffline" hidden></p>
     <!-- A newer build is up than this one: update.js -->
+    <!-- Errors this device has met: problems.js -->
+    <p class="diffnote notice" id="rtsProblems" hidden>⚠ <span class="n"></span> logged on this device. <button type="button" class="upd" onclick="rtsProblemsCopy(this)">COPY</button><button type="button" class="upd" onclick="rtsProblemsClear()">CLEAR</button></p>
     <p class="diffnote notice" id="rtsUpdate" hidden>A new version of the game is ready. <button type="button" class="upd" onclick="rtsUpdateNow()">UPDATE NOW</button></p>
   </section>
   <!-- EVERY OTHER WAY TO PLAY, each with what it holds now -->
@@ -123,6 +125,7 @@
   <div id="rtsBuild" title="build">@@BUILD@@</div>
 </div>
 
+<script>//@@INC:lsmove.js@@</script>
 <script>//@@INC:rules/structures.js@@</script>
 <script>//@@INC:rules/skirmish.js@@</script>
 <script>//@@INC:rules/units.js@@</script>
@@ -342,6 +345,7 @@
 <script>//@@INC:ui/slots.js@@</script>
 <script>//@@INC:ui/touchcmd.js@@</script>
 <script>//@@INC:ui/tap.js@@</script>
+<script>//@@INC:ui/press.js@@</script>
 <script>//@@INC:ui/selhint.js@@</script>
 <script>//@@INC:ui/sidebar.js@@</script>
 <script>//@@INC:ui/cameofill.js@@</script>
@@ -371,9 +375,11 @@
 <script>//@@INC:campaign.js@@</script>
 <script>//@@INC:skirmish.js@@</script>
 <script>//@@INC:render/groundwarm.js@@</script>
+<script>//@@INC:render3d/worldwarm.js@@</script>
 <script>//@@INC:preview.js@@</script>
 <script>//@@INC:offline.js@@</script>
 <script>//@@INC:update.js@@</script>
+<script>//@@INC:problems.js@@</script>
 <script>//@@INC:title-bg.js@@</script>
 <script>//@@INC:title.js@@</script>
 

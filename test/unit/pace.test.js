@@ -134,7 +134,7 @@ S.ok('...about half of what it built when it warmed every unit for every side', 
 g.window._R3D = R7;
 
 /* ---- THE PIXELS ---- */
-var store = { rtsGfxQ: undefined };
+var store = { 'bw.gfxQ': undefined };
 g.window.localStorage = { getItem: function (k2) { return store[k2] === undefined ? null : store[k2]; }, setItem: function (k2, v) { store[k2] = v; }, removeItem: function (k2) { delete store[k2]; } };
 var R8 = g.window._R3D = { on: true }, seen = [];
 /* frames fed as the live loop feeds them: `ms` a number, or what a frame takes at a resolution */
@@ -207,11 +207,11 @@ t = run(8.3, 4, t, W * 6);
 S.eq('...the step above is not tried at once: the frames are quick only because of it', R8.dyn, STEPS[1]);
 t = run(8.3, 4, t, g.R3D_DYN_HOLD);
 S.eq('...and quick frames bring it back', R8.dyn, 1);
-store.rtsGfxQ = 'high';
+store['bw.gfxQ'] = 'high';
 var R9 = g.window._R3D = { on: true };
 run(40, 6, 0, g.R3D_Q_SETTLE + g.R3D_DYN_WINDOW * 6);
 S.ok('a tier the player chose is drawn as chosen', R9.dyn === undefined || R9.dyn === 1);
-store.rtsGfxQ = undefined;
+store['bw.gfxQ'] = undefined;
 /* the tiers wait for the resolution */
 var R10 = g.window._R3D = { on: true, q: null }, lv = [];
 g._r3dQualityApply = function (l) { R10.qLevel = l; lv.push(l); };

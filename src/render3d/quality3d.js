@@ -25,7 +25,7 @@ var R3D_TIERS = [
   { name: 'MEDIUM', scale: 2,   shadow: 1, post: 1, ao: 0, heat: 0, clouds: 0, ink: 1, sil: 1, lights: 1, detail: 1, apron: 1 },
   { name: 'LOW',    scale: 1.5, shadow: 0, post: 0, ao: 0, heat: 0, clouds: 0, ink: 0, sil: 0, lights: 0, detail: 0, apron: 0 }
 ];
-var RTS_GFXQ_LS = 'rtsGfxQ';            /* 'auto' (or unset), 'high', 'medium', 'low' */
+var RTS_GFXQ_LS = 'bw.gfxQ';            /* 'auto' (or unset), 'high', 'medium', 'low' */
 var R3D_Q_WINDOW = 2500;                /* ms of frames AUTO judges at a time */
 var R3D_Q_SLOW = 26;                    /* ms: a median frame slower than this is worth a step down */
 var R3D_Q_FAST = 17.5;                  /* ms: ...and faster than this, for three windows, a step up */

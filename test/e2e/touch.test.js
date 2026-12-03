@@ -33,7 +33,7 @@ var browser = await chromium.launch();
        touchmove, the drag became a long-press, and it came back as "drag 0.0 world units", on
        some runs and not others. Every handler here acts synchronously except the zoom's glide,
        which the spec steps itself. */
-    try { window.localStorage.setItem('rtsGfxQ', 'low'); } catch (e) {}
+    try { window.localStorage.setItem('bw.gfxQ', 'low'); } catch (e) {}
     rtsOpen(7);
     for (var i = 0; i < 60 * 25; i++) _rtsTick(1 / 60);
     if (window._rtsUI) window._rtsUI.dead = true;

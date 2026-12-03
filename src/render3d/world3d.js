@@ -227,15 +227,120 @@ function _r3dLiftFrom(out, from, dy) {
   }
 }
 
-function _r3dWorldBuild(G) { return _r3SegBulk(function () {
-  /* BULK GEOMETRY, so the model segment floor is lifted for the duration - see
-     _r3SegBulk in r3d/primitives.js. A tree canopy at 24 sides instead of 10 took
-     the static world from 1,049,608 triangles to 2,112,650, for shapes a few pixels
-     across, on a batch that is drawn every frame and again from the sun. */
-  var R3 = window._R3D, gl = R3.gl;
-  var N = RTS_N, half = RTS_TILE / 2;
-  var C = Math.ceil(N / R3D_CHUNK);
+/* ONE CHUNK of the static world, as arrays and no GL (render3d/mesh3d.js _r3dMeshArrays): the
+   trees, rock, sandbags and tufts on its cells. `claim`: the scenery plan's cells (scenery3d.js),
+   or null. A yield after each row of cells and each R3D_WARM_FACES of the arrays, so the title's
+   slices stay a few ms; a whole chunk at once was 50 ms here. */
+var R3D_WARM_FACES = 2048;
+function* _r3dWorldChunk(G, claim, cx, cz) {
+  var R3 = window._R3D, N = RTS_N, half = RTS_TILE / 2;
+  var faces = [], low = [];                    /* low: what stands too small to throw a shadow */
+  var z0 = cz * R3D_CHUNK, z1 = Math.min(N, z0 + R3D_CHUNK);
+  var x0 = cx * R3D_CHUNK, x1 = Math.min(N, x0 + R3D_CHUNK);
 
+  for (var tz = z0; tz < z1; tz++) {
+    for (var tx = x0; tx < x1; tx++) {
+      var k = G.terrain[_rtsIdx(tx, tz)];
+      var wx = _rtsWX(tx), wz = _rtsWX(tz);
+      /* the walk's own hash, and the only one left in it: h2 and h3 sized the old tree and
+         went with it into _r3dTree, which needs the cell coordinates for its per-segment
+         jitter anyway. This one chooses how many trees stand on a forest cell and whether a
+         grass cell carries tufts at all - the two decisions that are the WALK's to make. */
+      var h1 = _sprHash(tx, tz, 331);
+      var _lift0 = faces.length, _low0 = low.length, _liftY = _rtsTileElev(tx, tz);
+
+      var _scn = claim ? claim[_rtsIdx(tx, tz)] : 0;   /* scenery3d.js */
+      if (k === RTS_T_TREE && _scn !== 1) {
+        /* ONE OR TWO TREES, not two or three. A cell is four world units across and a
+           canopy is up to two units in radius, so a single tree already closes the canopy
+           over its own cell and a dense wood still reads solid from above - what the third
+           tree bought was a wall with no ground, no trunk and no gap anywhere in it, at
+           the price of the detail on the two in front of it. The size hashes live in
+           _r3dTree now; only the placement is left here.
+
+           The offsets still take BOTH cell coordinates and the sub-index - see the note at
+           the top of this file for what the separable version drew. */
+        var nt = h1 > 0.44 && _scn !== 3 ? 2 : 1;
+        for (var tn = 0; tn < nt; tn++) {
+          var ox = (_sprHash(tx * 31 + tn, tz, 401) - 0.5) * (RTS_TILE - 1.6);
+          var oz = (_sprHash(tz * 31 + tn, tx, 409) - 0.5) * (RTS_TILE - 1.6);
+          _r3dTree(faces, wx + ox, wz + oz, tx, tz, tn);
+        }
+      } else if (k === RTS_T_ROCK) {
+        _r3dRockCell(faces, tx, tz);
+      } else if (k === RTS_T_WALL) {
+        if (!(R3 && R3.bagOff)) _r3dBagCell(faces, G, tx, tz);       /* R3.bagOff: the before-picture */
+      } else if (k === RTS_T_GRASS) {
+        /* Sparse tufts, and only where a hash says so - covering every grass cell would
+           be the ground-cover padding the graphics rules forbid; a scatter at this
+           density is what breaks the plane's perfect flatness without carpeting it.
+
+           NOT WHERE THE ORE IS. An ore field sits on grass cells, so the tuft scatter ran
+           straight through it and put dark green spikes between the crystals - grass
+           growing out of a mineral deposit, which is the one place it should not be. The
+           static batch is baked once and the field moves as it is worked, so this is the
+           field as the map was GENERATED; ground that is mined out later keeps its bare
+           scar, which is the right way round for it to be wrong. */
+        if (h1 < R3D_TUFT_ODDS && _scn !== 2 && !(G.scrap && G.scrap[_rtsIdx(tx, tz)] > 0)) {
+          for (var tf = 0; tf < R3D_TUFTS_PER_CELL; tf++) {
+            var fx = wx + (_sprHash(tx * 31 + tf, tz, 367) - 0.5) * RTS_TILE;
+            var fz = wz + (_sprHash(tz * 31 + tf, tx, 373) - 0.5) * RTS_TILE;
+            var fh = R3D_TUFT_H[0] + _sprHash(tx * 31 + tf, tz, 379) * R3D_TUFT_H[1];
+            /* blades, not a cone - a cone on a map of conifers is a sapling; r3d/tuft.js */
+            _r3Tuft(low, fx, 0, fz, fh,
+                    R3D_TUFT_COLS[tf & 1],
+                    (tx * 131 + tz) * 3 + tf);
+          }
+        }
+      }
+      if (k === RTS_T_GRASS) _r3dLiftFrom(low, _low0, _liftY); else _r3dLiftFrom(faces, _lift0, _liftY);
+    }
+    yield;
+  }
+
+  if (!faces.length && !low.length) return null;
+  /* A TUFT THROWS NO SHADOW. The sun's map has a texel a world unit across and a tuft is a
+     third of one, so each threw a dark smudge three times its own size, beside it - a meadow
+     of them read as dirt. They go LAST in the chunk and the sun's pass draws the chunk up to
+     them (m.cast, scene3d.js). R3.tuftCast is the before-picture. */
+  var cast = 0, fi;
+  for (fi = 0; fi < faces.length; fi++) if (faces[fi].v.length > 2) cast += (faces[fi].v.length - 2) * 3;
+  var all = faces.concat(low), bits = [];
+  for (var bi = 0; bi < all.length; bi += R3D_WARM_FACES) { bits.push(_r3dMeshArrays(all.slice(bi, bi + R3D_WARM_FACES))); yield; }
+  var m = _r3dMeshJoin(bits);
+  m.bits = bits.length;                        /* how many pieces it was made in: e2e/startcost */
+  m.cast = cast;
+  /* the chunk's world AABB, for the per-frame cull in scene3d.js */
+  m.x0 = _rtsWX(x0) - half; m.x1 = _rtsWX(x1 - 1) + half;
+  m.z0 = _rtsWX(z0) - half; m.z1 = _rtsWX(z1 - 1) + half;
+  return m;
+}
+/* Every chunk in turn with a yield after each: the title runs it a slice at a time for the next
+   battle (render3d/worldwarm.js), and a battle with nothing warm runs it to the end. BULK
+   GEOMETRY, so the model segment floor is lifted - see _r3SegBulk in r3d/primitives.js; a tree
+   canopy at 24 sides instead of 10 took the static world from 1,049,608 triangles to 2,112,650.
+   And the map is G for the height reads (core/grid.js _rtsTileElev reads window._rtsG). Both
+   are put back after every step, because on the title other code runs between them. */
+function* _r3dWorldSteps(G, claim) {
+  var C = Math.ceil(RTS_N / R3D_CHUNK), parts = [];
+  for (var cz = 0; cz < C; cz++) {
+    for (var cx = 0; cx < C; cx++) {
+      var it = _r3dWorldChunk(G, claim, cx, cz), r;
+      while (!(r = _r3dWorldStep(G, it)).done) yield;
+      if (r.value) parts.push(r.value);
+    }
+  }
+  return parts;
+}
+function _r3dWorldStep(G, it) {
+  var keep = window._rtsG;
+  window._rtsG = G;
+  try { return _r3SegBulk(function () { return it.next(); }); } finally { window._rtsG = keep; }
+}
+function _r3dWorldRun(G, claim) { var it = _r3dWorldSteps(G, claim), r; do r = it.next(); while (!r.done); return r.value; }
+
+function _r3dWorldBuild(G) {
+  var R3 = window._R3D, gl = R3.gl;
   /* a rebuild (new game, new map) frees the old map's buffers first */
   if (R3.world) {
     for (var od = 0; od < R3.world.length; od++) {
@@ -244,89 +349,14 @@ function _r3dWorldBuild(G) { return _r3SegBulk(function () {
     }
   }
   R3.world = []; R3.worldTris = 0; R3.worldG = G;
-
-  for (var cz = 0; cz < C; cz++) {
-    for (var cx = 0; cx < C; cx++) {
-      var faces = [], low = [];                    /* low: what stands too small to throw a shadow */
-      var z0 = cz * R3D_CHUNK, z1 = Math.min(N, z0 + R3D_CHUNK);
-      var x0 = cx * R3D_CHUNK, x1 = Math.min(N, x0 + R3D_CHUNK);
-
-      for (var tz = z0; tz < z1; tz++) {
-        for (var tx = x0; tx < x1; tx++) {
-          var k = G.terrain[_rtsIdx(tx, tz)];
-          var wx = _rtsWX(tx), wz = _rtsWX(tz);
-          /* the walk's own hash, and the only one left in it: h2 and h3 sized the old tree and
-             went with it into _r3dTree, which needs the cell coordinates for its per-segment
-             jitter anyway. This one chooses how many trees stand on a forest cell and whether a
-             grass cell carries tufts at all - the two decisions that are the WALK's to make. */
-          var h1 = _sprHash(tx, tz, 331);
-          var _lift0 = faces.length, _low0 = low.length, _liftY = _rtsTileElev(tx, tz);
-
-          var _scn = R3.scnPlanFor === G && R3.scnPlan ? R3.scnPlan.claim[_rtsIdx(tx, tz)] : 0;   /* scenery3d.js */
-          if (k === RTS_T_TREE && _scn !== 1) {
-            /* ONE OR TWO TREES, not two or three. A cell is four world units across and a
-               canopy is up to two units in radius, so a single tree already closes the canopy
-               over its own cell and a dense wood still reads solid from above - what the third
-               tree bought was a wall with no ground, no trunk and no gap anywhere in it, at
-               the price of the detail on the two in front of it. The size hashes live in
-               _r3dTree now; only the placement is left here.
-
-               The offsets still take BOTH cell coordinates and the sub-index - see the note at
-               the top of this file for what the separable version drew. */
-            var nt = h1 > 0.44 && _scn !== 3 ? 2 : 1;
-            for (var tn = 0; tn < nt; tn++) {
-              var ox = (_sprHash(tx * 31 + tn, tz, 401) - 0.5) * (RTS_TILE - 1.6);
-              var oz = (_sprHash(tz * 31 + tn, tx, 409) - 0.5) * (RTS_TILE - 1.6);
-              _r3dTree(faces, wx + ox, wz + oz, tx, tz, tn);
-            }
-          } else if (k === RTS_T_ROCK) {
-            _r3dRockCell(faces, tx, tz);
-          } else if (k === RTS_T_WALL) {
-            if (!R3.bagOff) _r3dBagCell(faces, G, tx, tz);       /* R3.bagOff: the before-picture */
-          } else if (k === RTS_T_GRASS) {
-            /* Sparse tufts, and only where a hash says so - covering every grass cell would
-               be the ground-cover padding the graphics rules forbid; a scatter at this
-               density is what breaks the plane's perfect flatness without carpeting it.
-
-               NOT WHERE THE ORE IS. An ore field sits on grass cells, so the tuft scatter ran
-               straight through it and put dark green spikes between the crystals - grass
-               growing out of a mineral deposit, which is the one place it should not be. The
-               static batch is baked once and the field moves as it is worked, so this is the
-               field as the map was GENERATED; ground that is mined out later keeps its bare
-               scar, which is the right way round for it to be wrong. */
-            if (h1 < R3D_TUFT_ODDS && _scn !== 2 && !(G.scrap && G.scrap[_rtsIdx(tx, tz)] > 0)) {
-              for (var tf = 0; tf < R3D_TUFTS_PER_CELL; tf++) {
-                var fx = wx + (_sprHash(tx * 31 + tf, tz, 367) - 0.5) * RTS_TILE;
-                var fz = wz + (_sprHash(tz * 31 + tf, tx, 373) - 0.5) * RTS_TILE;
-                var fh = R3D_TUFT_H[0] + _sprHash(tx * 31 + tf, tz, 379) * R3D_TUFT_H[1];
-                /* blades, not a cone - a cone on a map of conifers is a sapling; r3d/tuft.js */
-                _r3Tuft(low, fx, 0, fz, fh,
-                        R3D_TUFT_COLS[tf & 1],
-                        (tx * 131 + tz) * 3 + tf);
-              }
-            }
-          }
-          if (k === RTS_T_GRASS) _r3dLiftFrom(low, _low0, _liftY); else _r3dLiftFrom(faces, _lift0, _liftY);
-        }
-      }
-
-      if (!faces.length && !low.length) continue;
-      /* A TUFT THROWS NO SHADOW. The sun's map has a texel a world unit across and a tuft is a
-         third of one, so each threw a dark smudge three times its own size, beside it - a meadow
-         of them read as dirt. They go LAST in the chunk and the sun's pass draws the chunk up to
-         them (m.cast, scene3d.js). R3.tuftCast is the before-picture. */
-      var cast = 0, fi;
-      for (fi = 0; fi < faces.length; fi++) if (faces[fi].v.length > 2) cast += (faces[fi].v.length - 2) * 3;
-      var m = _r3dBuildMesh(gl, faces.concat(low));
-      m.cast = cast;
-      /* the chunk's world AABB, for the per-frame cull in scene3d.js */
-      m.x0 = _rtsWX(x0) - half; m.x1 = _rtsWX(x1 - 1) + half;
-      m.z0 = _rtsWX(z0) - half; m.z1 = _rtsWX(z1 - 1) + half;
-      R3.world.push(m);
-      R3.worldTris += m.verts / 3;
-    }
+  var claim = R3.scnPlanFor === G && R3.scnPlan ? R3.scnPlan.claim : null;
+  var parts = (typeof _r3dWorldTake === 'function' && _r3dWorldTake(G, claim)) || _r3dWorldRun(G, claim);
+  for (var i = 0; i < parts.length; i++) {
+    var a = parts[i], m = _r3dMeshUpload(gl, a);
+    m.cast = a.cast; m.x0 = a.x0; m.x1 = a.x1; m.z0 = a.z0; m.z1 = a.z1;
+    R3.world.push(m);
+    R3.worldTris += m.verts / 3;
   }
-});
 }
 
 /* THE SEA, AS A SURFACE RATHER THAN AS PAINT.

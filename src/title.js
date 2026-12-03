@@ -132,6 +132,9 @@ if (typeof rtsRecordNote === 'function') rtsRecordNote();
 if (typeof rtsSkirmishSync === 'function') rtsSkirmishSync();
 if (typeof rtsOfflineNote === 'function') rtsOfflineNote();
 if (typeof _rtsUpdateBind === 'function') _rtsUpdateBind();   /* a newer build up? (update.js) */
+if (typeof _rtsProblemsBind === 'function') _rtsProblemsBind();   /* errors this device has met (problems.js) */
+if (typeof _rtsPressBind === 'function') _rtsPressBind();     /* a finger on a button shows (ui/press.js) */
+if (typeof _rtsAudioWake === 'function') _rtsAudioWake();     /* a tap wakes a suspended sound (rts.audio.js) */
 if (typeof rtsMapPreviewSoon === 'function') rtsMapPreviewSoon();
 
 /* THE OLD ARCHIVE STORE, gone. Earlier versions could keep a player's own game archives in
@@ -145,7 +148,7 @@ try { if (window.indexedDB) window.indexedDB.deleteDatabase('rccommand'); } catc
    localStorage, and wrapped because private-browsing modes throw
    on access rather than returning null, and a disabled store must cost the player a preference,
    not the title screen. */
-var RTS_KEYS_LS = 'rcc.keysOpen';
+var RTS_KEYS_LS = 'bw.keysOpen';
 function rtsKeysInit() {
   var el = document.getElementById('rtsKeys');
   if (!el) return;

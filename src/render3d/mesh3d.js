@@ -27,7 +27,7 @@ function _r3dFaceNormal(v) {
    bites, a model first seen, the base's dressing when a building falls. Counted first and
    filled in place it is about a third of the time (an ore chunk 8.6 ms to 2.4, a model 4.4 to
    1.4), and uploads the same bytes: unit/meshbuild holds it to the old builder, byte for byte. */
-function _r3dBuildMesh(gl, faces) {
+function _r3dMeshArrays(faces) {
   var fi, nv = 0;
   for (fi = 0; fi < faces.length; fi++) { var vn = faces[fi].v.length; if (vn > 2) nv += (vn - 2) * 3; }
   var pos = new Float32Array(nv * 3), nrm8 = new Int8Array(nv * 3), col8 = new Uint8Array(nv * 3), o = 0, top = 0;
@@ -76,15 +76,21 @@ function _r3dBuildMesh(gl, faces) {
      floats everywhere is 36 bytes a vertex and packing the two attributes that never needed the
      precision brings it to 18, which is the difference between a phone keeping the 3D mode and
      dropping the tab. */
-  function buf(a) {
+  /* `top`: its top, in model units - where a fire on its roof stands (render3d/fxemit3d.js) */
+  return { pos: pos, nrm8: nrm8, col8: col8, verts: nv, top: top };
+}
+/* The arrays need no GL, so the world's can be made before there is any (render3d/worldwarm.js);
+   only this half needs the context. */
+function _r3dMeshUpload(gl, a) {
+  function buf(x) {
     var b2 = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, b2);
-    gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, x, gl.STATIC_DRAW);
     return b2;
   }
-  /* `top`: its top, in model units - where a fire on its roof stands (render3d/fxemit3d.js) */
-  return { p: buf(pos), n: buf(nrm8), c: buf(col8), verts: nv, top: top };
+  return { p: buf(a.pos), n: buf(a.nrm8), c: buf(a.col8), verts: a.verts, top: a.top };
 }
+function _r3dBuildMesh(gl, faces) { return _r3dMeshUpload(gl, _r3dMeshArrays(faces)); }
 
 /* The cache key carries everything that changes the geometry or its colours: type, side,
    turret half, prone. A miss builds the model through the same functions the baker uses, so

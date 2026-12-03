@@ -199,7 +199,7 @@ var S = new Suite('quality');
     var b = document.getElementById('rtsGfxBtn');
     if (!b) { _rtsGfxInit(); b = document.getElementById('rtsGfxBtn'); }
     o.labels.push(b.textContent);
-    for (var i = 0; i < 4; i++) { b.click(); o.labels.push(b.textContent + '/' + window._R3D.q.name + '/' + (localStorage.getItem('rtsGfxQ') || '-')); }
+    for (var i = 0; i < 4; i++) { b.click(); o.labels.push(b.textContent + '/' + window._R3D.q.name + '/' + (localStorage.getItem('bw.gfxQ') || '-')); }
     /* a few frames of the real loop, for the breakdown */
     U.dead = false; U.last = Date.now(); U.pl = 0; _rtsLoop(0);
     return o;

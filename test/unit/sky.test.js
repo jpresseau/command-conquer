@@ -52,9 +52,9 @@ for (var i = 0; i < g.RTS_SKY_KEYS.length; i++) { g.rtsSkyCycle(); seen.push(g._
 S.eq('the button cycles DAY, DUSK, NIGHT, RAIN, FOG, SNOW, SAND, CYCLE and back to AUTO', seen.join(','), 'day,dusk,night,rain,fog,snow,sand,cycle,auto');
 g._rtsSkySetWant('night');
 g.window._RTS_SKY_W = null;
-S.ok('a choice is kept across a reload, and AUTO is kept as nothing', g._rtsSkyWant() === 'night' && store.rtsSky === 'night' &&
-     (g._rtsSkySetWant('auto'), !('rtsSky' in store)), JSON.stringify(store));
-store.rtsSky = 'tornado'; g.window._RTS_SKY_W = null;
+S.ok('a choice is kept across a reload, and AUTO is kept as nothing', g._rtsSkyWant() === 'night' && store['bw.sky'] === 'night' &&
+     (g._rtsSkySetWant('auto'), !('bw.sky' in store)), JSON.stringify(store));
+store['bw.sky'] = 'tornado'; g.window._RTS_SKY_W = null;
 S.eq('anything else stored reads as AUTO', g._rtsSkyWant(), 'auto');
 g._rtsSkySetWant('fog');
 S.ok('a chosen sky is the battle\'s sky whatever the seed', g._rtsSkyName({ seed: 1 }) === 'fog' && g._rtsSkyName({ seed: 99 }) === 'fog');

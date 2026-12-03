@@ -1,0 +1,39 @@
+# Every PR, every push to main and once a week: the page is what its source builds, and the unit
+# specs pass. The browser (e2e) suite is not here: it takes over an hour even three at a time, and
+# runs before every merge in the session that makes the change (.claude/skills/ship).
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # index.html and build.txt are committed. Built again here they must come out the same,
+      # apart from the stamp (the commit and the day it was built).
+      - name: The page is what the source builds
+        run: |
+          python3 build.py
+          python3 - <<'PY'
+          import subprocess, sys, difflib
+          def head(p): return subprocess.run(['git', 'show', 'HEAD:' + p], capture_output=True, text=True, check=True).stdout
+          was, now = head('build.txt').strip(), open('build.txt', encoding='utf-8').read().strip()
+          old, new = head('index.html').replace(was, now), open('index.html', encoding='utf-8').read()
+          if old != new:
+              d = list(difflib.unified_diff(old.splitlines(), new.splitlines(), 'committed', 'built', n=1, lineterm=''))
+              print('\n'.join(d[:80])); print('index.html is not what src/ builds: run python3 build.py and commit it'); sys.exit(1)
+          print('index.html is what src/ builds (' + now + ')')
+          PY
+      - name: Unit specs
+        run: node test/run.js unit --no-build --quiet --jobs=4
