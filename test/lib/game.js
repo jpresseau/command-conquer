@@ -92,7 +92,7 @@ async function openPage(browser, opts) {
      'auto' leaves the player's default in place; e2e/quality drives it with frame times of its own. */
   if (opts.quality !== 'auto') {
     await page.addInitScript(function (q) {
-      try { window.localStorage.setItem('rtsGfxQ', q); } catch (e) {}
+      try { window.localStorage.setItem('bw.gfxQ', q); } catch (e) {}
     }, opts.quality || 'high');
   }
   /* AND THE SKY TO DAY. AUTO picks it from the map's seed (render3d/sky3d.js), so unpinned a spec
@@ -100,7 +100,7 @@ async function openPage(browser, opts) {
      'auto' leaves the player's choice alone - e2e/sky, which forces each sky itself. */
   if (opts.sky !== 'auto') {
     await page.addInitScript(function (k) {
-      try { window.localStorage.setItem('rtsSky', k); } catch (e) {}
+      try { window.localStorage.setItem('bw.sky', k); } catch (e) {}
     }, opts.sky || 'day');
   }
   await page.goto(s.url, { waitUntil: 'load' });

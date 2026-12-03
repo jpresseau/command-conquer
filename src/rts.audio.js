@@ -17,7 +17,7 @@ var _rtsA = null;
 /* THE PLAYER'S LEVELS (ui/soundpanel.js): each bus at its own level times the slider's, kept
    between sessions. A key that is missing, unreadable or out of range reads as full. */
 var RTS_BUS_BASE = { sfx: 0.6, mus: 0.28, amb: 0.7 };
-var RTS_VOL_LS = 'rtsSoundVol';
+var RTS_VOL_LS = 'bw.soundVol';
 var _RTS_VOL = null;
 function _rtsVol(k) {
   if (!_RTS_VOL) {
@@ -82,6 +82,13 @@ function _rtsAudioInit() {
 }
 function _rtsAudioResume() {
   if (_rtsA && _rtsA.ctx.state === 'suspended') { try { _rtsA.ctx.resume(); } catch (_e) {} }
+}
+/* ANY TAP WAKES IT. The battle is made a frame after the START tap (title.js _rtsOpenSoon), so
+   the context is made outside that gesture, and Safari keeps such a context suspended until a
+   gesture resumes it - the battle would open silent. Each tap or key tries; running, it is a no-op.
+   Bound once, by title.js at load. */
+function _rtsAudioWake() {
+  ['touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, _rtsAudioResume, true); });
 }
 function rtsMuteToggle() {
   var A = _rtsA;

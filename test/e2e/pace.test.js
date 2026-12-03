@@ -74,7 +74,7 @@ var S = new Suite('pace');
     window.RTS_GROUND_LEGACY = false;
 
     /* THE PIXELS, in AUTO, fed frame times of their own */
-    try { window.localStorage.removeItem('rtsGfxQ'); } catch (e) {}
+    try { window.localStorage.removeItem('bw.gfxQ'); } catch (e) {}
     R3.dynA = null; R3.dyn = 1; _r3dResize();
     var w0 = R3.cv.width, t = 0;
     for (; t < R3D_Q_SETTLE + R3D_DYN_WINDOW * 1.5; t += 16) _r3dDynFeed(t < R3D_Q_SETTLE ? 16 : 40, 6, t);
@@ -86,7 +86,7 @@ var S = new Suite('pace');
     for (; t2 < t + R3D_DYN_HOLD + R3D_DYN_WINDOW * (R3D_DYN_UP + 4); t2 += 10) _r3dDynFeed(10, 4, t2);
     _rtsRFrame(0);
     o.dyn.back = R3.cv.width; o.dyn.dynBack = R3.dyn;
-    try { window.localStorage.setItem('rtsGfxQ', 'high'); } catch (e) {}
+    try { window.localStorage.setItem('bw.gfxQ', 'high'); } catch (e) {}
     R3.dyn = 1; _r3dResize();
     gl.texImage2D = ti; gl.texSubImage2D = ts; gl.bufferData = bd;
     o.glErr = gl.getError();

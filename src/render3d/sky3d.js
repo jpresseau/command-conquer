@@ -59,7 +59,7 @@ var RTS_DAY_LEN = 960;           /* game seconds for a whole day */
 var RTS_DAY_START = 8;           /* the hour a battle starts at */
 var RTS_DAY_NOON = 11;           /* the hour the sun stands where the sprite baker put it */
 var RTS_DAY_KEYS = [[0, 'night'], [5, 'night'], [6.5, 'dusk'], [8, 'day'], [17, 'day'], [18.5, 'dusk'], [20, 'night'], [24, 'night']];
-var RTS_SKY_LS = 'rtsSky';
+var RTS_SKY_LS = 'bw.sky';
 var RTS_SKY_KEYS = ['auto', 'day', 'dusk', 'night', 'rain', 'fog', 'snow', 'sand', 'cycle'];
 
 /* What the player chose: one of RTS_SKY_KEYS. */

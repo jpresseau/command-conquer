@@ -14,7 +14,7 @@
    for the overlay canvas, which stamps sprites onto whole device pixels; the 3D buffer draws
    meshes and the compositor stretches it to the screen whatever size it is. See R3D_MAX_SCALE in render3d/gl3d.js. `auto` means that cap. */
 
-var RTS_GFX_LS = 'rtsGfxScale';        /* '' = auto, or '1' / '2' / '3' / '4' */
+var RTS_GFX_LS = 'bw.gfxScale';        /* '' = auto, or '1' / '2' / '3' / '4' */
 
 /* What the player asked for, or null for auto. Read through here rather than off the key so a
    corrupted or hand-edited value cannot wedge the renderer at a size it cannot draw. */

@@ -27,13 +27,13 @@ var RTS_ARMY_SIDES = ['allied', 'soviet'];
 function rtsArmySide() {
   if (window._RTS_ARMY) return window._RTS_ARMY;
   var v = null;
-  try { v = window.localStorage.getItem('rcgVoxSide'); } catch (e) {}
+  try { v = window.localStorage.getItem('bw.voxSide'); } catch (e) {}
   return (window._RTS_ARMY = (RTS_ARMY_SIDES.indexOf(v) >= 0 ? v : 'allied'));
 }
 function rtsSetArmySide(v) {
   if (RTS_ARMY_SIDES.indexOf(v) < 0) return;
   window._RTS_ARMY = v;
-  try { window.localStorage.setItem('rcgVoxSide', v); } catch (e) {}
+  try { window.localStorage.setItem('bw.voxSide', v); } catch (e) {}
 }
 /* Which army a house fields. The player's is their choice; the opponent takes the other one,
    because a mirror match is the one arrangement that makes the whole split pointless. */

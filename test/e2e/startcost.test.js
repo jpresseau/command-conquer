@@ -8,7 +8,10 @@
      THE PLATE  the cameo plate is sized from the models' bounds, and that is the size the baked
              sprites need
      COVER   a tap on START puts up a cover with a moving bar before the work, and takes it down
-             after */
+             after
+     THE WORLD  the next battle's trees, rock and tufts are made on the title in short steps,
+             and its first frame only uploads them
+     SOUND   a context left suspended (the battle opens a frame after the tap) wakes on a tap */
 
 var { chromium } = require('playwright');
 var { Suite } = require('../lib/assert.js');
@@ -28,13 +31,33 @@ var S = new Suite('startcost');
     return { done: !!(j && j.cv), key: j ? j.key : '' };
   });
 
+  /* ---- the world, made on the title ---- */
+  await p.waitForFunction(function () { return !!(_r3dWorld && _r3dWorld.parts); }, null, { timeout: 120000 }).catch(function () {});
+  var wwarm = await p.evaluate(function () {
+    var j = _r3dWorld, o = { done: !!(j && j.parts), key: j ? j.key : '' };
+    if (!o.done) return o;
+    /* the same bytes a fresh build of that map makes - here, before a battle changes the map */
+    var keepF = R3D_WARM_FACES; R3D_WARM_FACES = 1e9;      /* each chunk in one piece: no join to share a fault with */
+    var W = j.parts, F = _r3dWorldRun(j.G, j.claim), wd = 0, wv = 0, joined = W.filter(function (x) { return x.bits > 1; }).length;
+    R3D_WARM_FACES = keepF;
+    for (var wi = 0; wi < Math.max(W.length, F.length); wi++) {
+      var x = W[wi], y = F[wi];
+      if (!x || !y || x.verts !== y.verts || x.cast !== y.cast || x.x0 !== y.x0 || x.z0 !== y.z0) { wd++; continue; }
+      wv += x.verts;
+      ['pos', 'nrm8', 'col8'].forEach(function (f) { for (var q = 0; q < x[f].length; q++) if (x[f][q] !== y[f][q]) { wd++; break; } });
+    }
+    o.chunks = W.length; o.verts = wv; o.diff = wd; o.joined = joined;
+    return o;
+  });
+
   /* ---- the cover, on a real START ---- */
-  var at = await p.evaluate(function () {
+  var at = await p.evaluate(function (k) {
+    window.__warmKey = k;
     document.getElementById('rtsGo').click();
     var L = document.getElementById('rtsLoad'), i = L && L.querySelector('.bar i');
     return { up: !!L && !L.hidden && getComputedStyle(L).display !== 'none', battle: !!document.getElementById('rcgRts'),
              anim: i ? getComputedStyle(i).animationName : '' };
-  });
+  }, wwarm.key);
   await p.waitForFunction(function () { return !!window._rtsUI; }, null, { timeout: 120000 });
   var tiles0 = await p.evaluate(function () { return { tiles: document.querySelectorAll('#rtsList .rts-tile').length, imgs: document.querySelectorAll('#rtsList .rts-tile img.ico').length }; });
   await p.waitForFunction(function () { return !document.querySelector('#rtsList .rts-tile .ico.noimg'); }, null, { timeout: 120000 }).catch(function () {});
@@ -68,6 +91,13 @@ var S = new Suite('startcost');
         B2 = fresh.getContext('2d').getImageData(0, 0, fresh.width, fresh.height).data, gd = 0;
     for (var gi = 0; gi < A.length; gi += 4) if (A[gi] !== B2[gi] || A[gi + 1] !== B2[gi + 1] || A[gi + 2] !== B2[gi + 2]) gd++;
     o.groundDiff = { n: gd, w: fresh.width, same: fresh.width === _rtsR.terrain.width };
+    /* the world the battle uploaded is the title's: its key, every chunk */
+    var R3 = window._R3D;
+    o.world = { took: !!window._r3dWorldTook && window._r3dWorldTook === window.__warmKey && !_r3dWorld, meshes: R3.world.length };
+    /* the steps are short: one per row of a chunk at least, and the longest of them */
+    var it = _r3dWorldSteps(window._rtsG, R3.scnPlan.claim), n = 0, long = 0, r;
+    do { var t = performance.now(); r = it.next(); long = Math.max(long, performance.now() - t); n++; } while (!r.done);
+    o.steps = { n: n, rows: Math.ceil(RTS_N / R3D_CHUNK) * RTS_N, long: Math.round(long) };
     var ic = window._rtsUI.icons;
     o.iconLazy = !baked(ic, 'cruiser'); var url = ic.cruiser; o.iconMade = baked(ic, 'cruiser') && /^data:image\/png/.test(url);
     return o;
@@ -88,6 +118,21 @@ var S = new Suite('startcost');
   S.ok('...and it is the same pixels a fresh bake of that map makes', out.groundDiff.same && out.groundDiff.n === 0 && out.groundDiff.w > 1000, JSON.stringify(out.groundDiff));
   S.ok('TILES: the build list is drawn at once, its pictures not yet made', tiles0.tiles >= 6 && tiles0.imgs < tiles0.tiles, JSON.stringify(tiles0));
   S.ok('...and every tile has its picture soon after', tiles1.tiles === tiles0.tiles && tiles1.imgs === tiles1.tiles, JSON.stringify(tiles1));
+  S.ok('WORLD: the title made the next battle\'s trees and rock while it waited', wwarm.done && !!wwarm.key, JSON.stringify(wwarm));
+  S.ok('...the battle took them rather than building again', out.world.took, JSON.stringify(out.world));
+  S.ok('...every chunk of them', out.world.meshes === wwarm.chunks, out.world.meshes + ' of ' + wwarm.chunks);
+  S.ok('...and they are the same bytes a fresh build of that map makes', wwarm.diff === 0 && wwarm.chunks >= 8 && wwarm.verts > 100000 &&
+       wwarm.joined > 0, JSON.stringify({ chunks: wwarm.chunks, joined: wwarm.joined, verts: wwarm.verts, diff: wwarm.diff }));
+  S.ok('...made in short steps: a yield after every row of every chunk', out.steps.n >= out.steps.rows, JSON.stringify(out.steps));
+  /* a context the battle left suspended wakes on the next tap */
+  var snd = await p.evaluate(async function () {
+    if (!window._rtsA) return { none: true };
+    await _rtsA.ctx.suspend(); var was = _rtsA.ctx.state;
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    for (var i = 0; i < 50 && _rtsA.ctx.state !== 'running'; i++) await new Promise(function (r) { setTimeout(r, 20); });
+    return { was: was, now: _rtsA.ctx.state };
+  });
+  S.ok('SOUND: a suspended context is running again after a tap', snd.was === 'suspended' && snd.now === 'running', JSON.stringify(snd));
   S.ok('no page errors', !g.errors.length, g.errors.join(' | ') || 'none');
 
   await g.close();

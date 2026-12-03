@@ -20,7 +20,7 @@ var S = new Suite('input');
      killed the button the player was actually on: tab to DOMINION, press Enter, get a COMPACT
      battle. Tab to RESUME BATTLE, press Enter, get a new match instead of your save. */
   var t = await openPage(browser, { width: 1280, height: 900 });
-  var side = await t.page.evaluate(function () { try { localStorage.removeItem('rcgVoxSide'); } catch (e) {} return 1; });
+  var side = await t.page.evaluate(function () { try { localStorage.removeItem('bw.voxSide'); } catch (e) {} return 1; });
 
   /* find the faction buttons by their own text, not by tab count - tab order changes */
   var picked = await t.page.evaluate(async function () {

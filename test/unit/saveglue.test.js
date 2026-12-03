@@ -51,7 +51,7 @@ function opened(inBattle, setup, info, body) {
   if (setup) setup(g);
   put(g, info, body);
   var ok = g.rtsLoadGame('save');
-  return Object.assign({ ok: ok, n: g._open.length, pref: g.localStorage.getItem('rcgVoxSide') }, g._open[0] || {});
+  return Object.assign({ ok: ok, n: g._open.length, pref: g.localStorage.getItem('bw.voxSide') }, g._open[0] || {});
 }
 var same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
 

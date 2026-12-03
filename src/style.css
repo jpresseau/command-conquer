@@ -119,7 +119,7 @@
   background:rgba(255,255,255,.12);color:#fff;font-size:14px;cursor:pointer;pointer-events:auto}
 /* THE DESTRUCTIVE ONE, SET APART. It ends the match; mute does not. */
 #rcgRts .rts-x{margin-left:10px}
-#rcgRts .rts-x:hover{background:#c8443a}
+@media (hover:hover){#rcgRts .rts-x:hover{background:#c8443a}}
 /* Armed by the first press - see rtsQuitClick. Red, because the next press is the one that
    throws the battle away. */
 #rcgRts .rts-x.arm{background:#c8443a;box-shadow:0 0 0 2px rgba(200,68,58,.45)}
@@ -131,7 +131,7 @@
    saved at all. The offsets are per id, 28px apart, right to left in the order they are read. */
 #rcgRts .rts-mute{width:24px;height:24px;border:0;border-radius:5px;
   background:rgba(255,255,255,.12);color:#fff;font-size:12px;cursor:pointer;pointer-events:auto;line-height:1}
-#rcgRts .rts-mute:hover{background:rgba(255,255,255,.24)}
+@media (hover:hover){#rcgRts .rts-mute:hover{background:rgba(255,255,255,.24)}}
 /* Armed by the first press of ⟳ - see rtsReloadClick. AMBER, not the ✕'s red: the next press
    loses the battle, which is bad, but it does not also walk out of the game. Two arming colours
    rather than one so a glance at the bar says WHICH question is outstanding. */
@@ -206,7 +206,7 @@
 #rcgRts .rts-over p.after{max-width:420px;margin:8px auto;font-style:italic;font-size:13px;line-height:1.45}
 #rcgRts .rts-over button{margin:4px;padding:8px 18px;border:0;border-radius:6px;background:#2e6fd0;color:#fff;
   font-weight:600;cursor:pointer}
-#rcgRts .rts-over button:hover{background:#3d84ee}
+@media (hover:hover){#rcgRts .rts-over button:hover{background:#3d84ee}}
 /* the paused screen (ui/pause.js): the end card's look, the battle dimmed behind it */
 #rcgRts .rts-pause{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,9,14,.6);z-index:5}
 #rcgRts .rts-pause[hidden]{display:none}
@@ -280,7 +280,7 @@
   border-radius:3px;background:#131a24;
   color:#9db0c6;font-size:10.5px;font-weight:700;letter-spacing:.5px;cursor:pointer}
 #rcgRts .rts-tabs button.on{background:#2e6fd0;border-color:#4a8ff0;color:#fff}
-#rcgRts .rts-tabs button:hover:not(.on){background:#1c2634}
+@media (hover:hover){#rcgRts .rts-tabs button:hover:not(.on){background:#1c2634}}
 /* each line's state on its tab (ui/repeat.js): a bar along the foot as it builds, amber on hold,
    and gold, pulsing, while a finished building waits to be placed */
 #rcgRts .rts-tabs button[data-st="busy"],#rcgRts .rts-tabs button[data-st="hold"]{
@@ -294,7 +294,7 @@
 #rcgRts .rts-ops{display:flex;gap:3px}
 #rcgRts .rts-ops button{flex:1;padding:5px 0;border:1px solid #2b3a4d;border-radius:3px;background:#131a24;
   color:#9db0c6;font-size:10.5px;font-weight:700;letter-spacing:.5px;cursor:pointer}
-#rcgRts .rts-ops button:hover:not(.on){background:#1c2634}
+@media (hover:hover){#rcgRts .rts-ops button:hover:not(.on){background:#1c2634}}
 #rcgRts .rts-ops button[data-mode="repair"].on{background:#2f7a4a;border-color:#5fdc7a;color:#fff;
   animation:rtsPwrPulse 1s ease-in-out infinite}
 #rcgRts .rts-ops button[data-mode="sell"].on{background:#9c6a1c;border-color:#ffcf6a;color:#fff;
@@ -389,7 +389,7 @@
 #rcgRts .rts-tile{position:relative;display:block;height:0;padding:78% 0 0;overflow:hidden;
   cursor:pointer;font:inherit;
   border:1px solid #33445c;border-radius:4px;background:#0f151d;color:#dfe8f2}
-#rcgRts .rts-tile:hover{border-color:#5c86b8;background:#16202c}
+@media (hover:hover){#rcgRts .rts-tile:hover{border-color:#5c86b8;background:#16202c}}
 /* No image-rendering here on purpose. The plate is now BIGGER than the tile displays it, so the
    browser is downscaling - and nearest-neighbour downscaling drops whole rows of pixels, which
    is worse than the smooth one. The sharpness comes from building the plate at 160 with
@@ -592,7 +592,7 @@
 #rcgRts .rts-allymenu[hidden]{display:none}
 #rcgRts .rts-allymenu button{padding:6px 0;border:1px solid #2d5a3a;border-radius:3px;background:#13241a;color:#cfe8d6;
   font:600 11px/1 inherit;letter-spacing:.4px;cursor:pointer}
-#rcgRts .rts-allymenu button:hover{background:#1b3324}
+@media (hover:hover){#rcgRts .rts-allymenu button:hover{background:#1b3324}}
 /* a finger, not a mouse: the mission end card's buttons and the ally's orders were 29-31px tall */
 @media (hover: none) and (pointer: coarse){
   #rcgRts .rts-over button{min-height:40px}
@@ -638,5 +638,5 @@
 /* the graphics tier's button is one of the bar's, not the browser's own */
 #rcgRts .rts-btns #rtsGfxBtn{height:24px;padding:0 8px;border:1px solid rgba(255,255,255,.22);border-radius:5px;
   background:rgba(255,255,255,.08);color:#cfd8e3;cursor:pointer;pointer-events:auto;line-height:1;white-space:nowrap}
-#rcgRts .rts-btns #rtsGfxBtn:hover{background:rgba(255,255,255,.18)}
+@media (hover:hover){#rcgRts .rts-btns #rtsGfxBtn:hover{background:rgba(255,255,255,.18)}}
 @media (hover: none) and (pointer: coarse){ #rcgRts .rts-btns #rtsGfxBtn{height:40px;padding:0 10px;border-radius:7px} }

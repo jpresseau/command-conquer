@@ -130,7 +130,7 @@
   background:rgba(255,255,255,.12);color:#fff;font-size:14px;cursor:pointer;pointer-events:auto}
 /* THE DESTRUCTIVE ONE, SET APART. It ends the match; mute does not. */
 #rcgRts .rts-x{margin-left:10px}
-#rcgRts .rts-x:hover{background:#c8443a}
+@media (hover:hover){#rcgRts .rts-x:hover{background:#c8443a}}
 /* Armed by the first press - see rtsQuitClick. Red, because the next press is the one that
    throws the battle away. */
 #rcgRts .rts-x.arm{background:#c8443a;box-shadow:0 0 0 2px rgba(200,68,58,.45)}
@@ -142,7 +142,7 @@
    saved at all. The offsets are per id, 28px apart, right to left in the order they are read. */
 #rcgRts .rts-mute{width:24px;height:24px;border:0;border-radius:5px;
   background:rgba(255,255,255,.12);color:#fff;font-size:12px;cursor:pointer;pointer-events:auto;line-height:1}
-#rcgRts .rts-mute:hover{background:rgba(255,255,255,.24)}
+@media (hover:hover){#rcgRts .rts-mute:hover{background:rgba(255,255,255,.24)}}
 /* Armed by the first press of ⟳ - see rtsReloadClick. AMBER, not the ✕'s red: the next press
    loses the battle, which is bad, but it does not also walk out of the game. Two arming colours
    rather than one so a glance at the bar says WHICH question is outstanding. */
@@ -217,7 +217,7 @@
 #rcgRts .rts-over p.after{max-width:420px;margin:8px auto;font-style:italic;font-size:13px;line-height:1.45}
 #rcgRts .rts-over button{margin:4px;padding:8px 18px;border:0;border-radius:6px;background:#2e6fd0;color:#fff;
   font-weight:600;cursor:pointer}
-#rcgRts .rts-over button:hover{background:#3d84ee}
+@media (hover:hover){#rcgRts .rts-over button:hover{background:#3d84ee}}
 /* the paused screen (ui/pause.js): the end card's look, the battle dimmed behind it */
 #rcgRts .rts-pause{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,9,14,.6);z-index:5}
 #rcgRts .rts-pause[hidden]{display:none}
@@ -291,7 +291,7 @@
   border-radius:3px;background:#131a24;
   color:#9db0c6;font-size:10.5px;font-weight:700;letter-spacing:.5px;cursor:pointer}
 #rcgRts .rts-tabs button.on{background:#2e6fd0;border-color:#4a8ff0;color:#fff}
-#rcgRts .rts-tabs button:hover:not(.on){background:#1c2634}
+@media (hover:hover){#rcgRts .rts-tabs button:hover:not(.on){background:#1c2634}}
 /* each line's state on its tab (ui/repeat.js): a bar along the foot as it builds, amber on hold,
    and gold, pulsing, while a finished building waits to be placed */
 #rcgRts .rts-tabs button[data-st="busy"],#rcgRts .rts-tabs button[data-st="hold"]{
@@ -305,7 +305,7 @@
 #rcgRts .rts-ops{display:flex;gap:3px}
 #rcgRts .rts-ops button{flex:1;padding:5px 0;border:1px solid #2b3a4d;border-radius:3px;background:#131a24;
   color:#9db0c6;font-size:10.5px;font-weight:700;letter-spacing:.5px;cursor:pointer}
-#rcgRts .rts-ops button:hover:not(.on){background:#1c2634}
+@media (hover:hover){#rcgRts .rts-ops button:hover:not(.on){background:#1c2634}}
 #rcgRts .rts-ops button[data-mode="repair"].on{background:#2f7a4a;border-color:#5fdc7a;color:#fff;
   animation:rtsPwrPulse 1s ease-in-out infinite}
 #rcgRts .rts-ops button[data-mode="sell"].on{background:#9c6a1c;border-color:#ffcf6a;color:#fff;
@@ -400,7 +400,7 @@
 #rcgRts .rts-tile{position:relative;display:block;height:0;padding:78% 0 0;overflow:hidden;
   cursor:pointer;font:inherit;
   border:1px solid #33445c;border-radius:4px;background:#0f151d;color:#dfe8f2}
-#rcgRts .rts-tile:hover{border-color:#5c86b8;background:#16202c}
+@media (hover:hover){#rcgRts .rts-tile:hover{border-color:#5c86b8;background:#16202c}}
 /* No image-rendering here on purpose. The plate is now BIGGER than the tile displays it, so the
    browser is downscaling - and nearest-neighbour downscaling drops whole rows of pixels, which
    is worse than the smooth one. The sharpness comes from building the plate at 160 with
@@ -603,7 +603,7 @@
 #rcgRts .rts-allymenu[hidden]{display:none}
 #rcgRts .rts-allymenu button{padding:6px 0;border:1px solid #2d5a3a;border-radius:3px;background:#13241a;color:#cfe8d6;
   font:600 11px/1 inherit;letter-spacing:.4px;cursor:pointer}
-#rcgRts .rts-allymenu button:hover{background:#1b3324}
+@media (hover:hover){#rcgRts .rts-allymenu button:hover{background:#1b3324}}
 /* a finger, not a mouse: the mission end card's buttons and the ally's orders were 29-31px tall */
 @media (hover: none) and (pointer: coarse){
   #rcgRts .rts-over button{min-height:40px}
@@ -649,7 +649,7 @@
 /* the graphics tier's button is one of the bar's, not the browser's own */
 #rcgRts .rts-btns #rtsGfxBtn{height:24px;padding:0 8px;border:1px solid rgba(255,255,255,.22);border-radius:5px;
   background:rgba(255,255,255,.08);color:#cfd8e3;cursor:pointer;pointer-events:auto;line-height:1;white-space:nowrap}
-#rcgRts .rts-btns #rtsGfxBtn:hover{background:rgba(255,255,255,.18)}
+@media (hover:hover){#rcgRts .rts-btns #rtsGfxBtn:hover{background:rgba(255,255,255,.18)}}
 @media (hover: none) and (pointer: coarse){ #rcgRts .rts-btns #rtsGfxBtn{height:40px;padding:0 10px;border-radius:7px} }
 </style>
 <style>
@@ -722,7 +722,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
 #rtsHome .army button[data-v=soviet] .emb{--em:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 3l18 10.5v21L24 45 6 34.5v-21z' fill='none' stroke='%23000' stroke-width='3'/%3E%3Cpath d='M24 11c2 6 9 9 9 17a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 5 3 5 0-6-1-9 2-14z'/%3E%3C/svg%3E")}
 #rtsHome .army b{font-size:15px;font-weight:900;letter-spacing:.14em}
 #rtsHome .army i{font-style:normal;font-size:12px;color:var(--mut);line-height:1.3}
-#rtsHome .army button:hover{background:rgba(255,255,255,.06)}
+@media (hover:hover){#rtsHome .army button:hover{background:rgba(255,255,255,.06)}}
 #rtsHome .army button.on{border-color:var(--fc);background:linear-gradient(135deg,var(--fg),rgba(255,255,255,.02));
   box-shadow:0 0 0 1px var(--fc) inset,0 10px 28px var(--fg)}
 #rtsHome .army button.on .emb{opacity:1}
@@ -733,7 +733,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
 #rtsHome #rtsDiff button{min-height:46px;padding:0 6px;border:0;border-right:1px solid var(--line);background:transparent;color:var(--mut);
   font:inherit;font-size:12.5px;font-weight:800;letter-spacing:.14em;cursor:pointer;transition:background .15s,color .15s}
 #rtsHome #rtsDiff button:last-child{border-right:0}
-#rtsHome #rtsDiff button:hover{background:rgba(255,255,255,.05);color:var(--tx)}
+@media (hover:hover){#rtsHome #rtsDiff button:hover{background:rgba(255,255,255,.05);color:var(--tx)}}
 #rtsHome #rtsDiff button.on{background:rgba(255,210,122,.14);color:var(--gold);box-shadow:inset 0 -3px 0 var(--gold)}
 
 /* ---- START: the one bright thing on the screen ---- */
@@ -744,7 +744,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
   transition:transform .12s,filter .12s}
 #rtsHome #rtsGo small{display:block;text-indent:0;margin-top:2px;font-size:11.5px;font-weight:700;letter-spacing:.04em;opacity:.72}
 #rtsHome #rtsGo small:empty{display:none}
-#rtsHome #rtsGo:hover{filter:brightness(1.06);transform:translateY(-1px)}
+@media (hover:hover){#rtsHome #rtsGo:hover{filter:brightness(1.06);transform:translateY(-1px)}}
 #rtsHome #rtsGo:active{transform:translateY(1px)}
 #rtsHome #rtsGo:disabled{background:#3a4658;color:#cfd8e3;box-shadow:none;cursor:progress;transform:none;filter:none}
 
@@ -755,7 +755,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
 #rtsPrev .side span{font-size:12.5px;color:var(--mut)}
 #rtsPrev .side button{min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.05);
   color:var(--tx);font:inherit;font-size:12px;font-weight:800;letter-spacing:.08em;cursor:pointer}
-#rtsPrev .side button:hover{border-color:rgba(255,210,122,.45)}
+@media (hover:hover){#rtsPrev .side button:hover{border-color:rgba(255,210,122,.45)}}
 
 /* ---- the rows: setup, continue, the modes, install - an icon, a name, what it holds now ---- */
 #rtsHome .go.resume{position:relative;display:block;width:100%;box-sizing:border-box;min-height:58px;margin:0;
@@ -766,7 +766,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
   -webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 #rtsHome .go.resume::after{content:'';position:absolute;right:18px;top:50%;width:7px;height:7px;margin-top:-4px;
   border-right:2px solid var(--mut);border-top:2px solid var(--mut);transform:rotate(45deg);opacity:.55}
-#rtsHome .go.resume:hover{background:rgba(255,255,255,.07);border-color:rgba(255,210,122,.42)}
+@media (hover:hover){#rtsHome .go.resume:hover{background:rgba(255,255,255,.07);border-color:rgba(255,210,122,.42)}}
 #rtsHome .go.resume:disabled{opacity:.6;cursor:progress}
 /* what is there to go back to, first and warm */
 #rtsHome .go.resume.keep,#rtsSaves .go.resume{border-color:rgba(255,210,122,.45);background:linear-gradient(135deg,rgba(255,210,122,.14),rgba(255,210,122,.03))}
@@ -786,7 +786,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
 #rtsHome .look button,#rtsHome #rtsSkirmish .diff button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;
   background:var(--panel);color:var(--mut);font:inherit;font-size:12px;font-weight:800;letter-spacing:.12em;cursor:pointer;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .15s,color .15s,border-color .15s}
-#rtsHome .look button:hover,#rtsHome #rtsSkirmish .diff button:hover{color:var(--tx);border-color:rgba(255,210,122,.42)}
+@media (hover:hover){#rtsHome .look button:hover,#rtsHome #rtsSkirmish .diff button:hover{color:var(--tx);border-color:rgba(255,210,122,.42)}}
 #rtsHome #rtsSkirmish .diff button.on{background:rgba(255,210,122,.14);border-color:var(--gold);color:var(--gold)}
 #rtsHome .foot .inst{flex:1 1 280px;width:auto;max-width:440px;margin-left:auto;background:var(--panel);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -851,7 +851,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
 #rtsBuild{position:fixed;right:8px;bottom:6px;z-index:11;font-size:10px;letter-spacing:.5px;color:#7f8a99;opacity:.7;
   pointer-events:auto;user-select:text;font-variant-numeric:tabular-nums;padding:3px 7px;border-radius:5px;
   background:rgba(5,8,14,.85);backdrop-filter:blur(2px)}
-#rtsBuild:hover{opacity:.95}
+@media (hover:hover){#rtsBuild:hover{opacity:.95}}
 #rtsErr{display:none;width:min(1060px,100%);box-sizing:border-box;padding:12px 16px;border:1px solid #7d3b34;border-radius:10px;
   background:#251513;color:#ffb4a6;font-size:12.5px;text-align:left;white-space:pre-wrap}
 
@@ -919,7 +919,9 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
 #rtsLoad .bar i{display:block;width:40%;height:100%;border-radius:3px;background:#e0a050;animation:rtsLoadRun 1.1s ease-in-out infinite;will-change:transform}
 @keyframes rtsLoadRun{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){#rtsLoad .bar i{animation-duration:3s}}
-#rtsUpdate .upd{margin-left:6px;padding:4px 10px;border:1px solid #e0a050;border-radius:5px;background:rgba(224,160,80,.15);color:#f0c890;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;touch-action:manipulation}
+#rtsUpdate .upd,#rtsProblems .upd{margin-left:6px;padding:4px 10px;border:1px solid #e0a050;border-radius:5px;background:rgba(224,160,80,.15);color:#f0c890;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;touch-action:manipulation}
+/* a finger on a button dims it at once, before its handler has run: ui/press.js */
+.rts-press{filter:brightness(.72) !important}
 </style>
 </head>
 <body>
@@ -951,6 +953,8 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
     <!-- Shown only while the device is offline and the saved copy is what is playing: offline.js -->
     <p class="diffnote" id="rtsOffline" hidden></p>
     <!-- A newer build is up than this one: update.js -->
+    <!-- Errors this device has met: problems.js -->
+    <p class="diffnote notice" id="rtsProblems" hidden>⚠ <span class="n"></span> logged on this device. <button type="button" class="upd" onclick="rtsProblemsCopy(this)">COPY</button><button type="button" class="upd" onclick="rtsProblemsClear()">CLEAR</button></p>
     <p class="diffnote notice" id="rtsUpdate" hidden>A new version of the game is ready. <button type="button" class="upd" onclick="rtsUpdateNow()">UPDATE NOW</button></p>
   </section>
   <!-- EVERY OTHER WAY TO PLAY, each with what it holds now -->
@@ -1030,9 +1034,36 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
   <div id="rtsErr"></div>
   </div>
   <!-- Which build this is. Stamped by build.py; see build_stamp() there for why it exists. -->
-  <div id="rtsBuild" title="build">4ef544b · 2026-11-23</div>
+  <div id="rtsBuild" title="build">8d1c76f · 2026-12-03</div>
 </div>
 
+<script>/* lsmove.js - THE GAME'S SETTINGS LIVE UNDER ITS OWN PREFIX. Six apps share this origin and so
+   one localStorage, and the game's settings had grown four spellings: bw. for most, rts and rcc for
+   some, and the army choice under rcg - RC Garage's own prefix, from when the game lived inside its
+   page, so it rode along in RC Garage's and HighWall's backups. They are all bw. now, and this
+   moves a value kept under an old name to its new one, once, before anything reads it: the new
+   name wins if both are there, and the old one goes only once the copy has been written. The
+   saves stay under rccmd. (rts.save.js): already the game's alone, and moving a 700 KB save
+   would need room for two of it. unit/lsmove holds every key the source names to the two. */
+var RTS_LS_MOVED = {
+  rtsGfxQ: 'bw.gfxQ', rtsGfxScale: 'bw.gfxScale', rtsSky: 'bw.sky', rtsSoundVol: 'bw.soundVol',
+  'rcc.keysOpen': 'bw.keysOpen', rcgVoxSide: 'bw.voxSide'
+};
+function _rtsLsMove(ls) {
+  var n = 0;
+  if (!ls) return n;
+  for (var old in RTS_LS_MOVED) {
+    try {
+      var v = ls.getItem(old);
+      if (v === null) continue;
+      if (ls.getItem(RTS_LS_MOVED[old]) === null) ls.setItem(RTS_LS_MOVED[old], v);
+      ls.removeItem(old); n++;
+    } catch (e) {}
+  }
+  return n;
+}
+try { _rtsLsMove(window.localStorage); } catch (e) {}
+</script>
 <script>/* rules/structures.js - RTS_STRUCTS: every building, its cost, power and prerequisites.
    Part of rts.rules, the roster. */
 
@@ -3129,13 +3160,13 @@ var RTS_ARMY_SIDES = ['allied', 'soviet'];
 function rtsArmySide() {
   if (window._RTS_ARMY) return window._RTS_ARMY;
   var v = null;
-  try { v = window.localStorage.getItem('rcgVoxSide'); } catch (e) {}
+  try { v = window.localStorage.getItem('bw.voxSide'); } catch (e) {}
   return (window._RTS_ARMY = (RTS_ARMY_SIDES.indexOf(v) >= 0 ? v : 'allied'));
 }
 function rtsSetArmySide(v) {
   if (RTS_ARMY_SIDES.indexOf(v) < 0) return;
   window._RTS_ARMY = v;
-  try { window.localStorage.setItem('rcgVoxSide', v); } catch (e) {}
+  try { window.localStorage.setItem('bw.voxSide', v); } catch (e) {}
 }
 /* Which army a house fields. The player's is their choice; the opponent takes the other one,
    because a mirror match is the one arrangement that makes the whole split pointless. */
@@ -11931,7 +11962,7 @@ var _rtsA = null;
 /* THE PLAYER'S LEVELS (ui/soundpanel.js): each bus at its own level times the slider's, kept
    between sessions. A key that is missing, unreadable or out of range reads as full. */
 var RTS_BUS_BASE = { sfx: 0.6, mus: 0.28, amb: 0.7 };
-var RTS_VOL_LS = 'rtsSoundVol';
+var RTS_VOL_LS = 'bw.soundVol';
 var _RTS_VOL = null;
 function _rtsVol(k) {
   if (!_RTS_VOL) {
@@ -11996,6 +12027,13 @@ function _rtsAudioInit() {
 }
 function _rtsAudioResume() {
   if (_rtsA && _rtsA.ctx.state === 'suspended') { try { _rtsA.ctx.resume(); } catch (_e) {} }
+}
+/* ANY TAP WAKES IT. The battle is made a frame after the START tap (title.js _rtsOpenSoon), so
+   the context is made outside that gesture, and Safari keeps such a context suspended until a
+   gesture resumes it - the battle would open silent. Each tap or key tries; running, it is a no-op.
+   Bound once, by title.js at load. */
+function _rtsAudioWake() {
+  ['touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, _rtsAudioResume, true); });
 }
 function rtsMuteToggle() {
   var A = _rtsA;
@@ -27149,7 +27187,7 @@ var R3D_TIERS = [
   { name: 'MEDIUM', scale: 2,   shadow: 1, post: 1, ao: 0, heat: 0, clouds: 0, ink: 1, sil: 1, lights: 1, detail: 1, apron: 1 },
   { name: 'LOW',    scale: 1.5, shadow: 0, post: 0, ao: 0, heat: 0, clouds: 0, ink: 0, sil: 0, lights: 0, detail: 0, apron: 0 }
 ];
-var RTS_GFXQ_LS = 'rtsGfxQ';            /* 'auto' (or unset), 'high', 'medium', 'low' */
+var RTS_GFXQ_LS = 'bw.gfxQ';            /* 'auto' (or unset), 'high', 'medium', 'low' */
 var R3D_Q_WINDOW = 2500;                /* ms of frames AUTO judges at a time */
 var R3D_Q_SLOW = 26;                    /* ms: a median frame slower than this is worth a step down */
 var R3D_Q_FAST = 17.5;                  /* ms: ...and faster than this, for three windows, a step up */
@@ -32485,7 +32523,7 @@ function _r3dFaceNormal(v) {
    bites, a model first seen, the base's dressing when a building falls. Counted first and
    filled in place it is about a third of the time (an ore chunk 8.6 ms to 2.4, a model 4.4 to
    1.4), and uploads the same bytes: unit/meshbuild holds it to the old builder, byte for byte. */
-function _r3dBuildMesh(gl, faces) {
+function _r3dMeshArrays(faces) {
   var fi, nv = 0;
   for (fi = 0; fi < faces.length; fi++) { var vn = faces[fi].v.length; if (vn > 2) nv += (vn - 2) * 3; }
   var pos = new Float32Array(nv * 3), nrm8 = new Int8Array(nv * 3), col8 = new Uint8Array(nv * 3), o = 0, top = 0;
@@ -32534,15 +32572,21 @@ function _r3dBuildMesh(gl, faces) {
      floats everywhere is 36 bytes a vertex and packing the two attributes that never needed the
      precision brings it to 18, which is the difference between a phone keeping the 3D mode and
      dropping the tab. */
-  function buf(a) {
+  /* `top`: its top, in model units - where a fire on its roof stands (render3d/fxemit3d.js) */
+  return { pos: pos, nrm8: nrm8, col8: col8, verts: nv, top: top };
+}
+/* The arrays need no GL, so the world's can be made before there is any (render3d/worldwarm.js);
+   only this half needs the context. */
+function _r3dMeshUpload(gl, a) {
+  function buf(x) {
     var b2 = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, b2);
-    gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, x, gl.STATIC_DRAW);
     return b2;
   }
-  /* `top`: its top, in model units - where a fire on its roof stands (render3d/fxemit3d.js) */
-  return { p: buf(pos), n: buf(nrm8), c: buf(col8), verts: nv, top: top };
+  return { p: buf(a.pos), n: buf(a.nrm8), c: buf(a.col8), verts: a.verts, top: a.top };
 }
+function _r3dBuildMesh(gl, faces) { return _r3dMeshUpload(gl, _r3dMeshArrays(faces)); }
 
 /* The cache key carries everything that changes the geometry or its colours: type, side,
    turret half, prone. A miss builds the model through the same functions the baker uses, so
@@ -34395,15 +34439,120 @@ function _r3dLiftFrom(out, from, dy) {
   }
 }
 
-function _r3dWorldBuild(G) { return _r3SegBulk(function () {
-  /* BULK GEOMETRY, so the model segment floor is lifted for the duration - see
-     _r3SegBulk in r3d/primitives.js. A tree canopy at 24 sides instead of 10 took
-     the static world from 1,049,608 triangles to 2,112,650, for shapes a few pixels
-     across, on a batch that is drawn every frame and again from the sun. */
-  var R3 = window._R3D, gl = R3.gl;
-  var N = RTS_N, half = RTS_TILE / 2;
-  var C = Math.ceil(N / R3D_CHUNK);
+/* ONE CHUNK of the static world, as arrays and no GL (render3d/mesh3d.js _r3dMeshArrays): the
+   trees, rock, sandbags and tufts on its cells. `claim`: the scenery plan's cells (scenery3d.js),
+   or null. A yield after each row of cells and each R3D_WARM_FACES of the arrays, so the title's
+   slices stay a few ms; a whole chunk at once was 50 ms here. */
+var R3D_WARM_FACES = 2048;
+function* _r3dWorldChunk(G, claim, cx, cz) {
+  var R3 = window._R3D, N = RTS_N, half = RTS_TILE / 2;
+  var faces = [], low = [];                    /* low: what stands too small to throw a shadow */
+  var z0 = cz * R3D_CHUNK, z1 = Math.min(N, z0 + R3D_CHUNK);
+  var x0 = cx * R3D_CHUNK, x1 = Math.min(N, x0 + R3D_CHUNK);
 
+  for (var tz = z0; tz < z1; tz++) {
+    for (var tx = x0; tx < x1; tx++) {
+      var k = G.terrain[_rtsIdx(tx, tz)];
+      var wx = _rtsWX(tx), wz = _rtsWX(tz);
+      /* the walk's own hash, and the only one left in it: h2 and h3 sized the old tree and
+         went with it into _r3dTree, which needs the cell coordinates for its per-segment
+         jitter anyway. This one chooses how many trees stand on a forest cell and whether a
+         grass cell carries tufts at all - the two decisions that are the WALK's to make. */
+      var h1 = _sprHash(tx, tz, 331);
+      var _lift0 = faces.length, _low0 = low.length, _liftY = _rtsTileElev(tx, tz);
+
+      var _scn = claim ? claim[_rtsIdx(tx, tz)] : 0;   /* scenery3d.js */
+      if (k === RTS_T_TREE && _scn !== 1) {
+        /* ONE OR TWO TREES, not two or three. A cell is four world units across and a
+           canopy is up to two units in radius, so a single tree already closes the canopy
+           over its own cell and a dense wood still reads solid from above - what the third
+           tree bought was a wall with no ground, no trunk and no gap anywhere in it, at
+           the price of the detail on the two in front of it. The size hashes live in
+           _r3dTree now; only the placement is left here.
+
+           The offsets still take BOTH cell coordinates and the sub-index - see the note at
+           the top of this file for what the separable version drew. */
+        var nt = h1 > 0.44 && _scn !== 3 ? 2 : 1;
+        for (var tn = 0; tn < nt; tn++) {
+          var ox = (_sprHash(tx * 31 + tn, tz, 401) - 0.5) * (RTS_TILE - 1.6);
+          var oz = (_sprHash(tz * 31 + tn, tx, 409) - 0.5) * (RTS_TILE - 1.6);
+          _r3dTree(faces, wx + ox, wz + oz, tx, tz, tn);
+        }
+      } else if (k === RTS_T_ROCK) {
+        _r3dRockCell(faces, tx, tz);
+      } else if (k === RTS_T_WALL) {
+        if (!(R3 && R3.bagOff)) _r3dBagCell(faces, G, tx, tz);       /* R3.bagOff: the before-picture */
+      } else if (k === RTS_T_GRASS) {
+        /* Sparse tufts, and only where a hash says so - covering every grass cell would
+           be the ground-cover padding the graphics rules forbid; a scatter at this
+           density is what breaks the plane's perfect flatness without carpeting it.
+
+           NOT WHERE THE ORE IS. An ore field sits on grass cells, so the tuft scatter ran
+           straight through it and put dark green spikes between the crystals - grass
+           growing out of a mineral deposit, which is the one place it should not be. The
+           static batch is baked once and the field moves as it is worked, so this is the
+           field as the map was GENERATED; ground that is mined out later keeps its bare
+           scar, which is the right way round for it to be wrong. */
+        if (h1 < R3D_TUFT_ODDS && _scn !== 2 && !(G.scrap && G.scrap[_rtsIdx(tx, tz)] > 0)) {
+          for (var tf = 0; tf < R3D_TUFTS_PER_CELL; tf++) {
+            var fx = wx + (_sprHash(tx * 31 + tf, tz, 367) - 0.5) * RTS_TILE;
+            var fz = wz + (_sprHash(tz * 31 + tf, tx, 373) - 0.5) * RTS_TILE;
+            var fh = R3D_TUFT_H[0] + _sprHash(tx * 31 + tf, tz, 379) * R3D_TUFT_H[1];
+            /* blades, not a cone - a cone on a map of conifers is a sapling; r3d/tuft.js */
+            _r3Tuft(low, fx, 0, fz, fh,
+                    R3D_TUFT_COLS[tf & 1],
+                    (tx * 131 + tz) * 3 + tf);
+          }
+        }
+      }
+      if (k === RTS_T_GRASS) _r3dLiftFrom(low, _low0, _liftY); else _r3dLiftFrom(faces, _lift0, _liftY);
+    }
+    yield;
+  }
+
+  if (!faces.length && !low.length) return null;
+  /* A TUFT THROWS NO SHADOW. The sun's map has a texel a world unit across and a tuft is a
+     third of one, so each threw a dark smudge three times its own size, beside it - a meadow
+     of them read as dirt. They go LAST in the chunk and the sun's pass draws the chunk up to
+     them (m.cast, scene3d.js). R3.tuftCast is the before-picture. */
+  var cast = 0, fi;
+  for (fi = 0; fi < faces.length; fi++) if (faces[fi].v.length > 2) cast += (faces[fi].v.length - 2) * 3;
+  var all = faces.concat(low), bits = [];
+  for (var bi = 0; bi < all.length; bi += R3D_WARM_FACES) { bits.push(_r3dMeshArrays(all.slice(bi, bi + R3D_WARM_FACES))); yield; }
+  var m = _r3dMeshJoin(bits);
+  m.bits = bits.length;                        /* how many pieces it was made in: e2e/startcost */
+  m.cast = cast;
+  /* the chunk's world AABB, for the per-frame cull in scene3d.js */
+  m.x0 = _rtsWX(x0) - half; m.x1 = _rtsWX(x1 - 1) + half;
+  m.z0 = _rtsWX(z0) - half; m.z1 = _rtsWX(z1 - 1) + half;
+  return m;
+}
+/* Every chunk in turn with a yield after each: the title runs it a slice at a time for the next
+   battle (render3d/worldwarm.js), and a battle with nothing warm runs it to the end. BULK
+   GEOMETRY, so the model segment floor is lifted - see _r3SegBulk in r3d/primitives.js; a tree
+   canopy at 24 sides instead of 10 took the static world from 1,049,608 triangles to 2,112,650.
+   And the map is G for the height reads (core/grid.js _rtsTileElev reads window._rtsG). Both
+   are put back after every step, because on the title other code runs between them. */
+function* _r3dWorldSteps(G, claim) {
+  var C = Math.ceil(RTS_N / R3D_CHUNK), parts = [];
+  for (var cz = 0; cz < C; cz++) {
+    for (var cx = 0; cx < C; cx++) {
+      var it = _r3dWorldChunk(G, claim, cx, cz), r;
+      while (!(r = _r3dWorldStep(G, it)).done) yield;
+      if (r.value) parts.push(r.value);
+    }
+  }
+  return parts;
+}
+function _r3dWorldStep(G, it) {
+  var keep = window._rtsG;
+  window._rtsG = G;
+  try { return _r3SegBulk(function () { return it.next(); }); } finally { window._rtsG = keep; }
+}
+function _r3dWorldRun(G, claim) { var it = _r3dWorldSteps(G, claim), r; do r = it.next(); while (!r.done); return r.value; }
+
+function _r3dWorldBuild(G) {
+  var R3 = window._R3D, gl = R3.gl;
   /* a rebuild (new game, new map) frees the old map's buffers first */
   if (R3.world) {
     for (var od = 0; od < R3.world.length; od++) {
@@ -34412,89 +34561,14 @@ function _r3dWorldBuild(G) { return _r3SegBulk(function () {
     }
   }
   R3.world = []; R3.worldTris = 0; R3.worldG = G;
-
-  for (var cz = 0; cz < C; cz++) {
-    for (var cx = 0; cx < C; cx++) {
-      var faces = [], low = [];                    /* low: what stands too small to throw a shadow */
-      var z0 = cz * R3D_CHUNK, z1 = Math.min(N, z0 + R3D_CHUNK);
-      var x0 = cx * R3D_CHUNK, x1 = Math.min(N, x0 + R3D_CHUNK);
-
-      for (var tz = z0; tz < z1; tz++) {
-        for (var tx = x0; tx < x1; tx++) {
-          var k = G.terrain[_rtsIdx(tx, tz)];
-          var wx = _rtsWX(tx), wz = _rtsWX(tz);
-          /* the walk's own hash, and the only one left in it: h2 and h3 sized the old tree and
-             went with it into _r3dTree, which needs the cell coordinates for its per-segment
-             jitter anyway. This one chooses how many trees stand on a forest cell and whether a
-             grass cell carries tufts at all - the two decisions that are the WALK's to make. */
-          var h1 = _sprHash(tx, tz, 331);
-          var _lift0 = faces.length, _low0 = low.length, _liftY = _rtsTileElev(tx, tz);
-
-          var _scn = R3.scnPlanFor === G && R3.scnPlan ? R3.scnPlan.claim[_rtsIdx(tx, tz)] : 0;   /* scenery3d.js */
-          if (k === RTS_T_TREE && _scn !== 1) {
-            /* ONE OR TWO TREES, not two or three. A cell is four world units across and a
-               canopy is up to two units in radius, so a single tree already closes the canopy
-               over its own cell and a dense wood still reads solid from above - what the third
-               tree bought was a wall with no ground, no trunk and no gap anywhere in it, at
-               the price of the detail on the two in front of it. The size hashes live in
-               _r3dTree now; only the placement is left here.
-
-               The offsets still take BOTH cell coordinates and the sub-index - see the note at
-               the top of this file for what the separable version drew. */
-            var nt = h1 > 0.44 && _scn !== 3 ? 2 : 1;
-            for (var tn = 0; tn < nt; tn++) {
-              var ox = (_sprHash(tx * 31 + tn, tz, 401) - 0.5) * (RTS_TILE - 1.6);
-              var oz = (_sprHash(tz * 31 + tn, tx, 409) - 0.5) * (RTS_TILE - 1.6);
-              _r3dTree(faces, wx + ox, wz + oz, tx, tz, tn);
-            }
-          } else if (k === RTS_T_ROCK) {
-            _r3dRockCell(faces, tx, tz);
-          } else if (k === RTS_T_WALL) {
-            if (!R3.bagOff) _r3dBagCell(faces, G, tx, tz);       /* R3.bagOff: the before-picture */
-          } else if (k === RTS_T_GRASS) {
-            /* Sparse tufts, and only where a hash says so - covering every grass cell would
-               be the ground-cover padding the graphics rules forbid; a scatter at this
-               density is what breaks the plane's perfect flatness without carpeting it.
-
-               NOT WHERE THE ORE IS. An ore field sits on grass cells, so the tuft scatter ran
-               straight through it and put dark green spikes between the crystals - grass
-               growing out of a mineral deposit, which is the one place it should not be. The
-               static batch is baked once and the field moves as it is worked, so this is the
-               field as the map was GENERATED; ground that is mined out later keeps its bare
-               scar, which is the right way round for it to be wrong. */
-            if (h1 < R3D_TUFT_ODDS && _scn !== 2 && !(G.scrap && G.scrap[_rtsIdx(tx, tz)] > 0)) {
-              for (var tf = 0; tf < R3D_TUFTS_PER_CELL; tf++) {
-                var fx = wx + (_sprHash(tx * 31 + tf, tz, 367) - 0.5) * RTS_TILE;
-                var fz = wz + (_sprHash(tz * 31 + tf, tx, 373) - 0.5) * RTS_TILE;
-                var fh = R3D_TUFT_H[0] + _sprHash(tx * 31 + tf, tz, 379) * R3D_TUFT_H[1];
-                /* blades, not a cone - a cone on a map of conifers is a sapling; r3d/tuft.js */
-                _r3Tuft(low, fx, 0, fz, fh,
-                        R3D_TUFT_COLS[tf & 1],
-                        (tx * 131 + tz) * 3 + tf);
-              }
-            }
-          }
-          if (k === RTS_T_GRASS) _r3dLiftFrom(low, _low0, _liftY); else _r3dLiftFrom(faces, _lift0, _liftY);
-        }
-      }
-
-      if (!faces.length && !low.length) continue;
-      /* A TUFT THROWS NO SHADOW. The sun's map has a texel a world unit across and a tuft is a
-         third of one, so each threw a dark smudge three times its own size, beside it - a meadow
-         of them read as dirt. They go LAST in the chunk and the sun's pass draws the chunk up to
-         them (m.cast, scene3d.js). R3.tuftCast is the before-picture. */
-      var cast = 0, fi;
-      for (fi = 0; fi < faces.length; fi++) if (faces[fi].v.length > 2) cast += (faces[fi].v.length - 2) * 3;
-      var m = _r3dBuildMesh(gl, faces.concat(low));
-      m.cast = cast;
-      /* the chunk's world AABB, for the per-frame cull in scene3d.js */
-      m.x0 = _rtsWX(x0) - half; m.x1 = _rtsWX(x1 - 1) + half;
-      m.z0 = _rtsWX(z0) - half; m.z1 = _rtsWX(z1 - 1) + half;
-      R3.world.push(m);
-      R3.worldTris += m.verts / 3;
-    }
+  var claim = R3.scnPlanFor === G && R3.scnPlan ? R3.scnPlan.claim : null;
+  var parts = (typeof _r3dWorldTake === 'function' && _r3dWorldTake(G, claim)) || _r3dWorldRun(G, claim);
+  for (var i = 0; i < parts.length; i++) {
+    var a = parts[i], m = _r3dMeshUpload(gl, a);
+    m.cast = a.cast; m.x0 = a.x0; m.x1 = a.x1; m.z0 = a.z0; m.z1 = a.z1;
+    R3.world.push(m);
+    R3.worldTris += m.verts / 3;
   }
-});
 }
 
 /* THE SEA, AS A SURFACE RATHER THAN AS PAINT.
@@ -35122,7 +35196,7 @@ var RTS_DAY_LEN = 960;           /* game seconds for a whole day */
 var RTS_DAY_START = 8;           /* the hour a battle starts at */
 var RTS_DAY_NOON = 11;           /* the hour the sun stands where the sprite baker put it */
 var RTS_DAY_KEYS = [[0, 'night'], [5, 'night'], [6.5, 'dusk'], [8, 'day'], [17, 'day'], [18.5, 'dusk'], [20, 'night'], [24, 'night']];
-var RTS_SKY_LS = 'rtsSky';
+var RTS_SKY_LS = 'bw.sky';
 var RTS_SKY_KEYS = ['auto', 'day', 'dusk', 'night', 'rain', 'fog', 'snow', 'sand', 'cycle'];
 
 /* What the player chose: one of RTS_SKY_KEYS. */
@@ -36719,7 +36793,7 @@ function _rtsWatchSize() {
    for the overlay canvas, which stamps sprites onto whole device pixels; the 3D buffer draws
    meshes and the compositor stretches it to the screen whatever size it is. See R3D_MAX_SCALE in render3d/gl3d.js. `auto` means that cap. */
 
-var RTS_GFX_LS = 'rtsGfxScale';        /* '' = auto, or '1' / '2' / '3' / '4' */
+var RTS_GFX_LS = 'bw.gfxScale';        /* '' = auto, or '1' / '2' / '3' / '4' */
 
 /* What the player asked for, or null for auto. Read through here rather than off the key so a
    corrupted or hand-edited value cannot wedge the renderer at a size it cannot draw. */
@@ -37229,6 +37303,37 @@ function _rtsTapName(b) {
   return ((nm && nm.textContent) || (b && (b.textContent || b.title || b.id)) || '?').replace(/\s+/g, ' ').trim().slice(0, 18);
 }
 function _rtsTapLine() { return _RTS_TAPLOG.s ? '\ntap: ' + _RTS_TAPLOG.s : ''; }
+</script>
+<script>/* ui/press.js - A BUTTON SHOWS IT IS PRESSED THE MOMENT A FINGER LANDS ON IT.
+
+   On a phone a button said nothing until its handler had run: two :active rules for every button
+   on the title and in the battle, and :active on iOS needs a touch listener to fire at all. A tap
+   whose handler takes a while (a new map, a battle opening) looked like a tap that missed, and
+   was tapped again. So any button a finger comes down on takes .rts-press at once - a dim, in
+   title.css, which needs no layout - and gives it up when the finger lifts, slides off
+   RTS_TAP_SLOP (ui/tap.js) or a second finger lands. It only marks: what the tap does is still
+   the click's or ui/tap.js's. Hover styles sit under @media (hover:hover), so a tap does not leave
+   a button lit as if a mouse were over it (unit/hover). Bound once, by title.js at load. */
+function _rtsPressBind() {
+  if (_rtsPressBind.done) return;
+  _rtsPressBind.done = true;
+  var on = null, x0 = 0, y0 = 0;
+  function off() { if (on) { on.classList.remove('rts-press'); on = null; } }
+  function first(ev) { return ev.changedTouches && ev.changedTouches[0]; }
+  document.addEventListener('touchstart', function (ev) {
+    off();
+    var t = first(ev), b = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+    if (!t || !b || b.disabled || ev.touches.length > 1) return;
+    on = b; x0 = t.clientX; y0 = t.clientY;
+    b.classList.add('rts-press');
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', function (ev) {
+    var t = on && first(ev);
+    if (t && (Math.abs(t.clientX - x0) > RTS_TAP_SLOP || Math.abs(t.clientY - y0) > RTS_TAP_SLOP)) off();
+  }, { passive: true, capture: true });
+  document.addEventListener('touchend', off, { passive: true, capture: true });
+  document.addEventListener('touchcancel', off, { passive: true, capture: true });
+}
 </script>
 <script>/* ui/selhint.js - what a selected unit is FOR, said where the player is looking.
 
@@ -41745,6 +41850,77 @@ function _rtsGroundTake(G) {
   return job.cv;
 }
 </script>
+<script>/* render3d/worldwarm.js - the next battle's trees, rock and grass, made on the title while the
+   player chooses.
+
+   With the ground baked on the title (render/groundwarm.js), the largest cost left in opening a
+   battle was the static world's mesh (render3d/world3d.js _r3dWorldBuild): 0.8 s here on the first
+   frame, more on a phone, and taps made then waited for it. Its arrays need only the map, not the
+   GL context, so the title makes them for the map its preview shows, a step at a time in tasks of
+   RTS_WORLD_SLICE ms, and the battle's first frame only uploads them - if its map and scenery plan
+   are the same ones (the key); any other map is built as before. A start that comes while the
+   job is part done finishes it there. window.RTS_WORLD_OFF turns it off. */
+var RTS_WORLD_SLICE = 8;
+var _r3dWorld = null;                                /* { key, it, parts, G, claim } - one map at a time */
+
+/* Everything the world's arrays read: the map's cells, heights and ore, the scenery plan's claims,
+   the map size and the two before-picture switches. */
+function _r3dWorldKey(G, claim) {
+  if (!G || !G.terrain) return '';
+  var h = 2166136261 >>> 0, R3 = window._R3D, k;
+  function mix(v) { h = Math.imul(h ^ (v | 0), 16777619) >>> 0; }
+  [G.terrain, G.height, G.scrap].forEach(function (A, n) {
+    mix(n + 1000);
+    if (A) for (var i = 0; i < A.length; i++) mix(A[i]);
+  });
+  mix(-1);
+  if (claim) for (k in claim) { mix(+k); mix(claim[k]); }
+  return [RTS_N, G.terrain.length, h, !!(R3 && R3.bagOff), !!(R3 && R3.liftShared)].join('|');
+}
+
+/* A chunk's arrays made in pieces, joined: the same bytes as one _r3dMeshArrays over all of its
+   faces, because that walks the faces one at a time and in order. */
+function _r3dMeshJoin(bits) {
+  if (bits.length === 1) return bits[0];
+  var nv = 0, top = 0, i, o = 0;
+  for (i = 0; i < bits.length; i++) { nv += bits[i].verts; if (bits[i].top > top) top = bits[i].top; }
+  var pos = new Float32Array(nv * 3), nrm8 = new Int8Array(nv * 3), col8 = new Uint8Array(nv * 3);
+  for (i = 0; i < bits.length; i++) {
+    pos.set(bits[i].pos, o); nrm8.set(bits[i].nrm8, o); col8.set(bits[i].col8, o);
+    o += bits[i].verts * 3;
+  }
+  return { pos: pos, nrm8: nrm8, col8: col8, verts: nv, top: top };
+}
+
+function _r3dWorldWarm(G) {
+  if (window.RTS_WORLD_OFF || !G || !G.terrain || typeof _r3dSceneryPlan !== 'function') return;
+  var keep = window._rtsG, claim;
+  window._rtsG = G;                                 /* the plan reads the map's heights too */
+  try { claim = _r3dSceneryPlan(G).claim; } finally { window._rtsG = keep; }
+  var key = _r3dWorldKey(G, claim);
+  if (!key || (_r3dWorld && _r3dWorld.key === key)) return;
+  var job = _r3dWorld = { key: key, it: _r3dWorldSteps(G, claim), parts: null, G: G, claim: claim };
+  (function slice() {
+    if (_r3dWorld !== job || job.parts) return;
+    var home = document.getElementById('rtsHome');
+    if (!home || home.classList.contains('gone')) return;   /* a battle is up: it builds its own */
+    var t0 = Date.now(), r;
+    do { r = job.it.next(); } while (!r.done && Date.now() - t0 < RTS_WORLD_SLICE);
+    if (r.done) job.parts = r.value; else setTimeout(slice, 0);
+  })();
+}
+
+/* The world's arrays for G if the title made them (finishing a part-done job), else null. Taken
+   once, and dropped either way: they are tens of megabytes and the battle has its own now. */
+function _r3dWorldTake(G, claim) {
+  var job = _r3dWorld;
+  _r3dWorld = null;
+  if (!job || window.RTS_WORLD_OFF || job.key !== _r3dWorldKey(G, claim)) return null;
+  if (!job.parts) { var r; do r = job.it.next(); while (!r.done); job.parts = r.value; }
+  window._r3dWorldTook = job.key;                   /* for e2e/startcost */
+  return job.parts;
+}
+</script>
 <script>/* preview.js - THE MAP BEFORE THE BATTLE: on the title, under START BATTLE, a thumbnail of the
    ground the next battle will be fought on, its seed, and ↻ for another.
 
@@ -41803,6 +41979,7 @@ function rtsMapPreview() {
   c.putImageData(new ImageData(px, N, N), 0, 0);
   if (lbl) lbl.textContent = 'map ' + seed + ' · ' + N + ' cells';
   if (typeof _rtsGroundWarm === 'function') _rtsGroundWarm(G);   /* its ground, while the player chooses */
+  if (typeof _r3dWorldWarm === 'function') _r3dWorldWarm(G);    /* ...and its trees: render3d/worldwarm.js */
   return { seed: seed, n: N, order: G.order.slice() };
 }
 function rtsMapReroll() { rtsSeedRoll(); return rtsMapPreview(); }
@@ -41867,6 +42044,62 @@ function _rtsUpdateBind() {
   setTimeout(function () { if (onTitle()) rtsUpdateCheck(); }, 3000);
   setInterval(function () { if (onTitle()) rtsUpdateCheck(); }, RTS_UPDATE_EVERY);
   document.addEventListener('visibilitychange', function () { if (onTitle()) rtsUpdateCheck(); });
+}
+</script>
+<script>/* problems.js - WHAT WENT WRONG ON THIS DEVICE, where the player can see it and pass it on.
+
+   A phone has no console, and nothing caught an error: one that broke a battle on a phone left
+   no trace anywhere, and the only report was "it stopped working". So an uncaught error or a
+   rejected promise is written to bw.problems - the message, where in the page, the build and
+   when; the same one again counts up rather than filling the list; the newest RTS_PROB_MAX are
+   kept - and the title says how many there are, with COPY (the text, ready to paste into a
+   report) and CLEAR. It only listens: nothing is cancelled, so the console and the tests see
+   every error as before. Bound once, by title.js at load. */
+var RTS_PROB_LS = 'bw.problems', RTS_PROB_MAX = 20;
+function _rtsProblems() {
+  try { var a = JSON.parse(localStorage.getItem(RTS_PROB_LS) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function _rtsProblemNote(msg, where) {
+  var a = _rtsProblems(), last = a[a.length - 1], b = document.getElementById('rtsBuild');
+  msg = String(msg || 'unknown error').slice(0, 300); where = String(where || '').slice(0, 160);
+  if (last && last.m === msg && last.w === where) { last.n = (last.n || 1) + 1; last.t = Date.now(); }
+  else a.push({ t: Date.now(), m: msg, w: where, b: b ? b.textContent.trim() : '', n: 1 });
+  while (a.length > RTS_PROB_MAX) a.shift();
+  try { localStorage.setItem(RTS_PROB_LS, JSON.stringify(a)); } catch (e) {}
+  rtsProblemsShow();
+}
+function _rtsProblemsText() {
+  return _rtsProblems().map(function (p) {
+    return new Date(p.t).toISOString() + '  build ' + p.b + (p.n > 1 ? '  x' + p.n : '') + '\n  ' + p.m + (p.w ? '\n  at ' + p.w : '');
+  }).join('\n');
+}
+function rtsProblemsShow() {
+  var el = document.getElementById('rtsProblems'), n = _rtsProblems().length;
+  if (!el) return;
+  el.hidden = !n;
+  var c = el.querySelector('.n'); if (c) c.textContent = n === 1 ? '1 problem' : n + ' problems';
+}
+function rtsProblemsCopy(btn) {
+  var t = _rtsProblemsText(), done = function () { if (btn) btn.textContent = 'COPIED'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt('Copy this:', t); });
+  else window.prompt('Copy this:', t);
+}
+function rtsProblemsClear() {
+  try { localStorage.removeItem(RTS_PROB_LS); } catch (e) {}
+  rtsProblemsShow();
+}
+function _rtsProblemsBind() {
+  if (_rtsProblemsBind.done) return;
+  _rtsProblemsBind.done = true;
+  window.addEventListener('error', function (ev) {
+    var f = String(ev.filename || '').split('/').pop();
+    _rtsProblemNote(ev.message || (ev.error && ev.error.message), f + (ev.lineno ? ':' + ev.lineno + ':' + ev.colno : ''));
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev.reason, st = r && r.stack ? String(r.stack).split('\n')[1] : '';
+    _rtsProblemNote('unhandled rejection: ' + (r && r.message ? r.message : String(r)), st ? st.trim() : '');
+  });
+  rtsProblemsShow();
 }
 </script>
 <script>/* title-bg.js - the coast at dusk behind the title screen.
@@ -42257,6 +42490,9 @@ if (typeof rtsRecordNote === 'function') rtsRecordNote();
 if (typeof rtsSkirmishSync === 'function') rtsSkirmishSync();
 if (typeof rtsOfflineNote === 'function') rtsOfflineNote();
 if (typeof _rtsUpdateBind === 'function') _rtsUpdateBind();   /* a newer build up? (update.js) */
+if (typeof _rtsProblemsBind === 'function') _rtsProblemsBind();   /* errors this device has met (problems.js) */
+if (typeof _rtsPressBind === 'function') _rtsPressBind();     /* a finger on a button shows (ui/press.js) */
+if (typeof _rtsAudioWake === 'function') _rtsAudioWake();     /* a tap wakes a suspended sound (rts.audio.js) */
 if (typeof rtsMapPreviewSoon === 'function') rtsMapPreviewSoon();
 
 /* THE OLD ARCHIVE STORE, gone. Earlier versions could keep a player's own game archives in
@@ -42270,7 +42506,7 @@ try { if (window.indexedDB) window.indexedDB.deleteDatabase('rccommand'); } catc
    localStorage, and wrapped because private-browsing modes throw
    on access rather than returning null, and a disabled store must cost the player a preference,
    not the title screen. */
-var RTS_KEYS_LS = 'rcc.keysOpen';
+var RTS_KEYS_LS = 'bw.keysOpen';
 function rtsKeysInit() {
   var el = document.getElementById('rtsKeys');
   if (!el) return;

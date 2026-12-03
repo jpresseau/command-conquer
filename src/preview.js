@@ -56,6 +56,7 @@ function rtsMapPreview() {
   c.putImageData(new ImageData(px, N, N), 0, 0);
   if (lbl) lbl.textContent = 'map ' + seed + ' · ' + N + ' cells';
   if (typeof _rtsGroundWarm === 'function') _rtsGroundWarm(G);   /* its ground, while the player chooses */
+  if (typeof _r3dWorldWarm === 'function') _r3dWorldWarm(G);    /* ...and its trees: render3d/worldwarm.js */
   return { seed: seed, n: N, order: G.order.slice() };
 }
 function rtsMapReroll() { rtsSeedRoll(); return rtsMapPreview(); }
