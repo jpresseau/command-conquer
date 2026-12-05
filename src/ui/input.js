@@ -53,6 +53,14 @@ function _rtsRadarOrder(mine, w, attackMove) {
   return true;
 }
 
+/* The building being placed, shown where it would land with its footprint centred on the screen
+   point (mx, my): the mouse's, a finger's, a controller's ring (ui/pad.js). */
+function _rtsGhostAt(mx, my) {
+  var U = window._rtsUI, p = U && U.place ? _rtsGroundAt(mx, my) : null;
+  if (!p) return;
+  var def = rtsStructDef(U.place), tx = _rtsTX(p.x) - ((def.w / 2) | 0), tz = _rtsTX(p.z) - ((def.h / 2) | 0);
+  _rtsGhostMove(tx, tz, _rtsCanPlace('player', U.place, tx, tz));
+}
 function _rtsBindInput() {
   var cv = document.getElementById('rtsCv'), U = window._rtsUI;
   cv.oncontextmenu = function (e) { e.preventDefault(); return false; };
@@ -91,12 +99,7 @@ function _rtsBindInput() {
     }
     if (U.drag) { U.drag.x1 = mx; U.drag.y1 = my;
       if (Math.abs(mx - U.drag.x0) > 4 || Math.abs(my - U.drag.y0) > 4) U.drag.moved = true; }
-    if (U.place) {
-      var p = _rtsGroundAt(mx, my);
-      if (p) { var def = rtsStructDef(U.place);
-        var tx = _rtsTX(p.x) - ((def.w / 2) | 0), tz = _rtsTX(p.z) - ((def.h / 2) | 0);
-        _rtsGhostMove(tx, tz, _rtsCanPlace('player', U.place, tx, tz)); }
-    }
+    if (U.place) _rtsGhostAt(mx, my);
   };
   cv.onmouseleave = function () { U.mouse.over = false; };
   cv.onmouseup = function (e) {
@@ -248,15 +251,8 @@ function _rtsBindInput() {
      U.mouse, and its only caller was cv.onmousemove - which a touchscreen never fires. So the
      translucent footprint sat at map cell (0,0) for the whole placement while the player
      dragged around looking for somewhere to put a Power Plant, with nothing on screen showing
-     where it would land or whether the ground was legal. Same three lines the mouse path runs. */
-  function _tGhost(p) {
-    if (!U.place) return;
-    var g = _rtsGroundAt(p.x, p.y);
-    if (!g) return;
-    var def = rtsStructDef(U.place);
-    var tx = _rtsTX(g.x) - ((def.w / 2) | 0), tz = _rtsTX(g.z) - ((def.h / 2) | 0);
-    _rtsGhostMove(tx, tz, _rtsCanPlace('player', U.place, tx, tz));
-  }
+     where it would land or whether the ground was legal. The mouse path's own _rtsGhostAt. */
+  function _tGhost(p) { _rtsGhostAt(p.x, p.y); }
 
   cv.addEventListener('touchstart', function (e) {
     e.preventDefault();

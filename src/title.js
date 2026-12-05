@@ -134,6 +134,7 @@ if (typeof rtsOfflineNote === 'function') rtsOfflineNote();
 if (typeof _rtsUpdateBind === 'function') _rtsUpdateBind();   /* a newer build up? (update.js) */
 if (typeof _rtsProblemsBind === 'function') _rtsProblemsBind();   /* errors this device has met (problems.js) */
 if (typeof _rtsPressBind === 'function') _rtsPressBind();     /* a finger on a button shows (ui/press.js) */
+if (typeof _rtsPadBind === 'function') _rtsPadBind();         /* a controller plays (ui/pad.js) */
 if (typeof _rtsAudioWake === 'function') _rtsAudioWake();     /* a tap wakes a suspended sound (rts.audio.js) */
 if (typeof rtsMapPreviewSoon === 'function') rtsMapPreviewSoon();
 

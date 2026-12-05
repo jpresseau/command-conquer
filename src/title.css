@@ -268,3 +268,9 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
 #rtsUpdate .upd,#rtsProblems .upd{margin-left:6px;padding:4px 10px;border:1px solid #e0a050;border-radius:5px;background:rgba(224,160,80,.15);color:#f0c890;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;touch-action:manipulation}
 /* a finger on a button dims it at once, before its handler has run: ui/press.js */
 .rts-press{filter:brightness(.72) !important}
+/* a controller's rings: the one on the page's buttons (ui/padnav.js) and the one at the middle of the battlefield (ui/pad.js) */
+.rts-padfocus{outline:3px solid #ffd54a !important;outline-offset:2px !important;box-shadow:0 0 0 6px rgba(255,213,74,.35) !important}
+#rtsPadRet{position:absolute;z-index:4;width:36px;height:36px;margin:-18px 0 0 -18px;box-sizing:border-box;border:2px solid #ffd54a;border-radius:50%;
+  box-shadow:0 0 0 2px rgba(0,0,0,.55),inset 0 0 0 2px rgba(0,0,0,.55);pointer-events:none}
+#rtsPadRet::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#ffd54a}
+#rtsPadRet[hidden]{display:none}

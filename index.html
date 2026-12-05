@@ -922,6 +922,12 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
 #rtsUpdate .upd,#rtsProblems .upd{margin-left:6px;padding:4px 10px;border:1px solid #e0a050;border-radius:5px;background:rgba(224,160,80,.15);color:#f0c890;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;touch-action:manipulation}
 /* a finger on a button dims it at once, before its handler has run: ui/press.js */
 .rts-press{filter:brightness(.72) !important}
+/* a controller's rings: the one on the page's buttons (ui/padnav.js) and the one at the middle of the battlefield (ui/pad.js) */
+.rts-padfocus{outline:3px solid #ffd54a !important;outline-offset:2px !important;box-shadow:0 0 0 6px rgba(255,213,74,.35) !important}
+#rtsPadRet{position:absolute;z-index:4;width:36px;height:36px;margin:-18px 0 0 -18px;box-sizing:border-box;border:2px solid #ffd54a;border-radius:50%;
+  box-shadow:0 0 0 2px rgba(0,0,0,.55),inset 0 0 0 2px rgba(0,0,0,.55);pointer-events:none}
+#rtsPadRet::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#ffd54a}
+#rtsPadRet[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1034,7 +1040,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
   <div id="rtsErr"></div>
   </div>
   <!-- Which build this is. Stamped by build.py; see build_stamp() there for why it exists. -->
-  <div id="rtsBuild" title="build">8d1c76f · 2026-12-03</div>
+  <div id="rtsBuild" title="build">e390af1 · 2026-12-05</div>
 </div>
 
 <script>/* lsmove.js - THE GAME'S SETTINGS LIVE UNDER ITS OWN PREFIX. Six apps share this origin and so
@@ -37335,6 +37341,357 @@ function _rtsPressBind() {
   document.addEventListener('touchcancel', off, { passive: true, capture: true });
 }
 </script>
+<script>/* ui/padnav.js - THE PAGE'S BUTTONS FROM A CONTROLLER (ui/pad.js).
+
+   The d-pad moves a ring from button to button and A presses the one in it; on the title the left
+   stick moves it as well (in a battle the stick is the map's). B takes the ring away, and in a
+   battle so does moving the stick: A is the battlefield's again.
+
+   WHAT IT MAY GO TO IS THE PAGE ITSELF, never a list kept here: every button, link or summary
+   showing whose own centre a tap would land on - one covered by the pause screen or a panel is not
+   reachable, so it is not offered - and one inside a scrolling list that is itself on screen, so a
+   row scrolled out of view is reached and scrolled to. Which way is which is _rtsPadPick's: the
+   nearest one whose centre lies that way, counting the distance across the way twice. Held, the
+   d-pad repeats. The same shape as HighWall's (render3d/gamepad-nav.js on the site), which has
+   had it in use longest. */
+var _RTS_PADNAV = { el: null, key: null, hold: null, next: 0 };
+var RTS_PADNAV_SEL = 'button,[role="button"],summary,a[href]';
+var RTS_PADNAV_FIRST = 400;     /* ms a d-pad direction is held before it repeats */
+var RTS_PADNAV_EVERY = 150;     /* ms between repeats */
+
+/* PURE: from rect c ({x,y,w,h}), the index in R of the one to go to towards d ('l','r','u','d'),
+   or -1 when there is none that way; a null in R is skipped */
+function _rtsPadPick(c, R, d) {
+  var cx = c.x + c.w / 2, cy = c.y + c.h / 2, best = -1, bs = Infinity, i;
+  for (i = 0; i < R.length; i++) {
+    var r = R[i];
+    if (!r) continue;
+    var dx = r.x + r.w / 2 - cx, dy = r.y + r.h / 2 - cy, a, b;
+    if (d === 'r') { a = dx; b = Math.abs(dy); } else if (d === 'l') { a = -dx; b = Math.abs(dy); }
+    else if (d === 'd') { a = dy; b = Math.abs(dx); } else { a = -dy; b = Math.abs(dx); }
+    if (!(a > 1)) continue;
+    var s = a + 2 * b;
+    if (s < bs) { bs = s; best = i; }
+  }
+  return best;
+}
+function _rtsPadRect(el) { var r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
+function _rtsPadScroller(el) {
+  for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    var cs = getComputedStyle(p);
+    if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) &&
+        (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) return p;
+  }
+  return null;
+}
+function _rtsPadHits(el, x, y) { var t = document.elementFromPoint(x, y); return !!t && (t === el || el.contains(t)); }
+/* a tap at its centre would land on it - or it is in a list on screen that would scroll to it */
+function _rtsPadReach(el) {
+  if (!el || !el.isConnected || el.disabled) return false;
+  var r = el.getBoundingClientRect();
+  if (!(r.width > 2 && r.height > 2)) return false;
+  var cs = getComputedStyle(el);
+  if (cs.visibility === 'hidden' || cs.pointerEvents === 'none') return false;
+  var x = r.left + r.width / 2, y = r.top + r.height / 2;
+  if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && _rtsPadHits(el, x, y)) return true;
+  var S = _rtsPadScroller(el);
+  if (!S) return false;
+  var q = S.getBoundingClientRect();
+  return _rtsPadHits(S, q.left + q.width / 2, q.top + Math.min(q.height / 2, 20));
+}
+function _rtsPadCands(root) {
+  var L = (root || document).querySelectorAll(RTS_PADNAV_SEL), out = [], i;
+  for (i = 0; i < L.length; i++) if (_rtsPadReach(L[i])) out.push(L[i]);
+  return out;
+}
+/* A LIST DRAWN AGAIN UNDER THE RING (the sidebar's is, as what can be built changes) replaces the
+   button the ring was on with one just like it: the ring finds that one by what it is - its id, or
+   its data- attributes (else its words) under the nearest ancestor with an id */
+function _rtsPadKey(el) {
+  var h = el.parentElement && el.parentElement.closest('[id]'), a = [], i;
+  for (i = 0; i < el.attributes.length; i++) { var n = el.attributes[i].name; if (/^data-/.test(n)) a.push(n + '=' + el.attributes[i].value); }
+  return { host: h ? h.id : '', id: el.id || '', a: a.join('|'), t: (a.length || el.id) ? '' : (el.textContent || '').trim() };
+}
+function _rtsPadCur() {
+  var N = _RTS_PADNAV, el = N.el, k = N.key, f = null;
+  if (!el || el.isConnected || !k) return el;
+  if (k.id) f = document.getElementById(k.id);
+  else {
+    var H = k.host ? document.getElementById(k.host) : document, L = H ? H.querySelectorAll(RTS_PADNAV_SEL) : [], i;
+    for (i = 0; i < L.length && !f; i++) { var q = _rtsPadKey(L[i]); if (q.a === k.a && q.t === k.t) f = L[i]; }
+  }
+  if (f) { N.el = f; f.classList.add('rts-padfocus'); }
+  return f;
+}
+function _rtsPadFocus(el) {
+  var N = _RTS_PADNAV;
+  if (N.el && N.el.classList) N.el.classList.remove('rts-padfocus');
+  N.el = el || null;
+  N.key = el ? _rtsPadKey(el) : null;
+  if (!el) return;
+  el.classList.add('rts-padfocus');
+  try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+}
+/* the ring into a screen that has just opened (the pause screen), on its first button */
+function _rtsPadInto(root) {
+  var C = root ? _rtsPadCands(root) : [];
+  _rtsPadFocus(C[0] || null);
+}
+function _rtsPadMove(d) {
+  var C = _rtsPadCands(), cur = _rtsPadCur();
+  if (!cur || C.indexOf(cur) < 0) {               /* no ring yet: the open screen's, else the tab in use */
+    var P = document.getElementById('rtsPause'), inP = P && !P.hidden ? C.filter(function (e) { return P.contains(e); }) : [];
+    var on = document.querySelector('#rcgRts .rts-tabs button.on');
+    _rtsPadFocus(inP[0] || (C.indexOf(on) >= 0 ? on : C[0]) || null);
+    return;
+  }
+  var k = _rtsPadPick(_rtsPadRect(cur), C.map(function (e) { return e === cur ? null : _rtsPadRect(e); }), d);
+  if (k >= 0) _rtsPadFocus(C[k]);
+}
+/* A presses as a finger does: pointerdown, pointerup, click */
+function _rtsPadTap(el) {
+  var r = el.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true,
+    pointerType: 'mouse', button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  try { el.dispatchEvent(new PointerEvent('pointerdown', o)); } catch (e) {}
+  try { el.dispatchEvent(new PointerEvent('pointerup', o)); } catch (e) {}
+  if (el.isConnected) el.click();
+  if (typeof _rtsSfx === 'function' && window._rtsUI) _rtsSfx('click');
+}
+/* once a frame (ui/pad.js): true when A or B went to the ring rather than the battlefield */
+function _rtsPadNav(p, E, title) {
+  var N = _RTS_PADNAV, ax = p.axes || [], btn = p.buttons || [], now = performance.now(), d = null;
+  var cur = _rtsPadCur();
+  if (cur && !_rtsPadReach(cur)) { _rtsPadFocus(null); cur = null; }   /* its screen closed under it */
+  if (_rtsPadBtn(btn[12]) > 0.5 || (title && ax[1] < -0.6)) d = 'u';
+  else if (_rtsPadBtn(btn[13]) > 0.5 || (title && ax[1] > 0.6)) d = 'd';
+  else if (_rtsPadBtn(btn[14]) > 0.5 || (title && ax[0] < -0.6)) d = 'l';
+  else if (_rtsPadBtn(btn[15]) > 0.5 || (title && ax[0] > 0.6)) d = 'r';
+  if (!d) N.hold = null;
+  else if (N.hold !== d) { N.hold = d; N.next = now + RTS_PADNAV_FIRST; _rtsPadMove(d); }
+  else if (now >= N.next) { N.next = now + RTS_PADNAV_EVERY; _rtsPadMove(d); }
+  if (!N.el) return false;
+  if (E[0]) { _rtsPadTap(N.el); return true; }
+  if (E[1]) { _rtsPadFocus(null); return true; }
+  return false;
+}
+</script>
+<script>/* ui/pad.js - A CONTROLLER PLAYS THE BATTLE.
+
+   Nothing here read a gamepad: the battle took a mouse, a finger and the keyboard. A controller now
+   does what those do, the way console strategy games do it: a ring sits at the middle of the
+   battlefield and the map moves under it. The left stick pans, the right stick zooms (up and down)
+   and turns the 3D camera (across); A is a click at the ring - select, or place, sell, repair, fire
+   an armed weapon - and X the order there (attack, harvest, move; with LT held, attack-move). The
+   d-pad moves a second ring over the page's own buttons - the sidebar, the pause screen, the title
+   - and A presses the one in it (ui/padnav.js); moving the stick hands A back to the battlefield.
+   What each button does is RTS_PAD_LAYOUT, once: the Controls list on the title and the hint the
+   battle shows the first time a controller plays it are both made from it.
+
+   The browser's standard mapping, which an Xbox or PlayStation pad reports: axes 0/1 the left
+   stick, 2/3 the right; buttons 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 L3,
+   11 R3, 12-15 the d-pad. A browser reports a pad only once a button on it has been pressed with
+   the page open, and nothing here runs until one has: a page with no controller pays nothing. Its
+   frames are its own (requestAnimationFrame), so it works on the title, in a battle and paused,
+   and stops when the last pad goes. The keyboard, the mouse and touch keep working beside it. */
+var RTS_PAD_DEAD = 0.15;    /* of a stick's travel, read as centred: sticks rest a few hundredths off */
+var RTS_PAD_TRIG = 0.3;     /* of a trigger's travel, read as held */
+var RTS_PAD_PAN = 1.15;     /* the view's distances a second at a full stick - the arrow keys' (ui/camera.js) */
+var RTS_PAD_ZOOM = 2.4;     /* rungs a second at a full stick - a held + or - (ui/camera.js) */
+var RTS_PAD_TURN = 1.6;     /* radians a second at a full stick - Q and E (ui/orbit.js RTS_ORBIT_KEY) */
+var _RTS_PAD = { raf: 0, prev: [], last: 0, used: false, hinted: false };
+
+/* [button index, its name, what it does in a battle, said in the first hint] - the one place */
+var RTS_PAD_LAYOUT = [
+  [-1, 'Left stick', 'pan the map under the ring', 1],
+  [-2, 'Right stick', 'zoom (up / down); in 3D, turn (across)', 0],
+  [0, 'A', 'click at the ring: select (twice: all of that type on screen), place, sell, repair, fire', 1],
+  [2, 'X', 'order at the ring: attack, harvest, move', 1],
+  [6, 'LT + X', 'attack-move', 0],
+  [1, 'B', 'cancel a placement or an armed cursor, else drop the selection', 0],
+  [3, 'Y', 'select your whole army', 0],
+  [4, 'LB / RB', 'the sidebar’s tabs', 1],
+  [12, 'D-pad', 'move between the buttons on screen; A presses, the stick goes back to the map', 1],
+  [7, 'RT', 'centre on the selection (or your command yard)', 0],
+  [8, 'View', 'the idle army', 0],
+  [10, 'L3', 'look at the last attack on your base', 0],
+  [11, 'R3', '3D: face north', 0],
+  [9, 'Menu', 'pause', 1]];
+
+/* PURE: a stick axis past its deadzone, from nothing at the deadzone's edge to 1 at full travel,
+   curved (60% straight, 40% cubed) so a small push is a fine one */
+function _rtsPadAxis(v, dead) {
+  v = +v || 0;
+  var a = Math.abs(v);
+  if (!(a > dead)) return 0;
+  var t = Math.min(1, (a - dead) / (1 - dead));
+  t = 0.6 * t + 0.4 * t * t * t;
+  return v < 0 ? -t : t;
+}
+/* PURE: how far a button is down, 0..1 - a trigger's value, a button's press */
+function _rtsPadBtn(b) {
+  if (!b) return 0;
+  if (typeof b === 'number') return b;
+  var v = +b.value || 0;
+  return v > 0 ? v : (b.pressed ? 1 : 0);
+}
+/* PURE: which buttons went down since the last frame; `prev` is updated to now */
+function _rtsPadEdges(btn, prev) {
+  var E = [], i;
+  for (i = 0; i < 17; i++) { var on = _rtsPadBtn(btn && btn[i]) > 0.5; E[i] = on && !prev[i]; prev[i] = on; }
+  return E;
+}
+/* PURE: the battle's camera from the sticks - `px` across and `py` up (pushed forward is up the
+   screen), `zoom` in for the right stick pushed up, `turn` the right stick across */
+function _rtsPadSticks(axes) {
+  axes = axes || [];
+  return { px: _rtsPadAxis(axes[0], RTS_PAD_DEAD), py: -_rtsPadAxis(axes[1], RTS_PAD_DEAD),
+           turn: _rtsPadAxis(axes[2], RTS_PAD_DEAD), zoom: -_rtsPadAxis(axes[3], RTS_PAD_DEAD) };
+}
+/* PURE: the first hint, from the layout */
+function _rtsPadHintLine() {
+  return '🎮 ' + RTS_PAD_LAYOUT.filter(function (r) { return r[3]; })
+    .map(function (r) { return r[1] + ' ' + r[2].split(/[:;(]/)[0].trim(); }).join(' · ');
+}
+
+/* the first pad in the standard mapping, else the first there is */
+function _rtsPadGet() {
+  try {
+    if (!navigator.getGamepads) return null;
+    var L = navigator.getGamepads() || [], f = null, i;
+    for (i = 0; i < L.length; i++) {
+      var p = L[i];
+      if (!p || p.connected === false) continue;
+      if (p.mapping === 'standard') return p;
+      if (!f) f = p;
+    }
+    return f;
+  } catch (e) { return null; }
+}
+/* a battle is up (frozen by a spec or not) */
+function _rtsPadInBattle() { return !!(window._rtsUI && window._rtsG && document.getElementById('rcgRts')); }
+
+function _rtsPadFrame(t) {
+  var P = _RTS_PAD, p = _rtsPadGet();
+  P.raf = 0;
+  if (!p) { P.last = 0; P.prev = []; _rtsPadRetSync(false); return; }   /* the last pad went: stop */
+  P.raf = requestAnimationFrame(_rtsPadFrame);
+  var dt = P.last ? Math.min(0.1, Math.max(0, (t - P.last) / 1000)) : 0;
+  P.last = t;
+  var E = _rtsPadEdges(p.buttons, P.prev);
+  if (_rtsPadInBattle()) _rtsPadBattle(p, E, dt);
+  else { _rtsPadRetSync(false); _rtsPadNav(p, E, true); }
+}
+function _rtsPadWake() { if (!_RTS_PAD.raf && _rtsPadGet()) _RTS_PAD.raf = requestAnimationFrame(_rtsPadFrame); }
+
+/* the ring's point on the battlefield canvas, in its own pixels */
+function _rtsPadAim() {
+  var cv = document.getElementById('rtsCv'), r = cv ? cv.getBoundingClientRect() : null;
+  return r && r.width > 0 ? { x: r.width / 2, y: r.height / 2, cx: r.left + r.width / 2, cy: r.top + r.height / 2 } : null;
+}
+/* the ring itself: shown while a controller is playing the battle and A is the battlefield's */
+function _rtsPadRetSync(on) {
+  var el = document.getElementById('rtsPadRet');
+  if (!on) { if (el && !el.hidden) el.hidden = true; return; }
+  var a = _rtsPadAim(), cv = document.getElementById('rtsCv'), host = cv && cv.parentElement;
+  if (!a || !host) return;
+  if (!el || el.parentElement !== host) {           /* in the battle's stage, under its pause screen */
+    if (el) el.remove();
+    el = document.createElement('div'); el.id = 'rtsPadRet'; el.setAttribute('aria-hidden', 'true');
+    host.appendChild(el);
+  }
+  var hr = host.getBoundingClientRect(), x = Math.round(a.cx - hr.left) + 'px', y = Math.round(a.cy - hr.top) + 'px';
+  if (el.hidden) el.hidden = false;
+  if (el.style.left !== x) el.style.left = x;
+  if (el.style.top !== y) el.style.top = y;
+}
+
+/* a click at the ring: what a tap does (ui/input.js _tEnd), and placing where the ring is */
+function _rtsPadClick(mx, my) {
+  var U = window._rtsUI;
+  if (U.superArm) _rtsSuperClick(mx, my);
+  else if (U.mode) _rtsModeClick(mx, my);
+  else if (U.place) _rtsTryPlace(mx, my);
+  else _rtsClickSelect(mx, my, false);
+}
+/* the order at the ring: a right-click that did not drag (ui/navigate.js), attack-move with LT */
+function _rtsPadOrder(mx, my, am) {
+  var U = window._rtsUI;
+  if (U.place || U.superArm) return;
+  _rtsGrabClick({ x0: mx, y0: my, hit: _rtsPickAt(mx, my), am: !!am });
+}
+/* B: Escape's list (ui/keys.js), but with nothing armed it drops the selection - it never leaves the battle */
+function _rtsPadCancel() {
+  var U = window._rtsUI, G = window._rtsG, SP = document.getElementById('rtsSoundPanel');
+  if (SP && !SP.hidden) rtsSoundPanel(false);
+  else if (U.mode) rtsMode(U.mode);
+  else if (U.place) { U.place = null; _rtsGhostHide(); }
+  else if (U.superArm) _rtsSuperDisarm();
+  else if (G.sel.length) G.sel.length = 0;
+}
+/* LB and RB: the sidebar's tabs, the ones showing, round and round */
+function _rtsPadTab(d) {
+  var U = window._rtsUI, ts = document.querySelectorAll('#rcgRts .rts-tabs button'), on = [], i;
+  for (i = 0; i < ts.length; i++) if (!ts[i].hidden) on.push(ts[i].getAttribute('data-cat'));
+  if (!on.length) return;
+  i = on.indexOf(U.cat);
+  rtsTab(on[((i < 0 ? 0 : i + d) + on.length) % on.length]);
+}
+function _rtsPadHome() {
+  if (_rtsCenterOnSel()) return;
+  var yd = _rtsHas('player', 'yard');
+  if (yd) { _rtsR.focus.x = yd.x; _rtsR.focus.z = yd.z; _rtsClampFocus(); }
+}
+
+function _rtsPadBattle(p, E, dt) {
+  var U = window._rtsUI, G = window._rtsG, R = _rtsR, P = _RTS_PAD, N = _RTS_PADNAV;
+  var s = _rtsPadSticks(p.axes), lt = _rtsPadBtn(p.buttons && p.buttons[6]) > RTS_PAD_TRIG;
+  if (s.px || s.py) {
+    P.used = true;
+    if (N.el) _rtsPadFocus(null);                   /* the stick hands A back to the battlefield */
+    _rtsPanBy(s.px, s.py, R.dist * RTS_PAD_PAN * dt);
+    _rtsClampFocus();
+  }
+  if (s.zoom) _rtsZoomToward(s.zoom * RTS_PAD_ZOOM * dt, R.W / 2, R.H / 2);
+  if (s.turn) _rtsOrbitBy(s.turn * RTS_PAD_TURN * dt, 0);
+  if (E[9]) {                                       /* Menu: pause, and the ring into its screen */
+    rtsPauseToggle();
+    _rtsPadInto(U.paused ? document.getElementById('rtsPause') : null);
+    return;
+  }
+  var nav = _rtsPadNav(p, E, false), a = _rtsPadAim();
+  _rtsPadRetSync(P.used && !N.el && !G.over);
+  if (nav || !a || G.over) return;                  /* A or B went to the buttons' ring */
+  if (E.some(function (x) { return x; })) P.used = true;
+  if (P.used && !P.hinted) { P.hinted = true; _rtsSay(_rtsPadHintLine(), 10); }
+  if (U.place) _rtsGhostAt(a.x, a.y);
+  if (E[0]) _rtsPadClick(a.x, a.y);
+  else if (E[2]) _rtsPadOrder(a.x, a.y, lt);
+  else if (E[1]) _rtsPadCancel();
+  else if (E[3]) _rtsSelectAllArmy();
+  else if (E[4] || E[5]) _rtsPadTab(E[5] ? 1 : -1);
+  else if (E[7]) _rtsPadHome();
+  else if (E[8]) rtsSelectIdle();
+  else if (E[10]) _rtsGoAlert();
+  else if (E[11]) _rtsOrbitReset();
+}
+
+/* the Controls list on the title gets the controller's rows, from the layout */
+function _rtsPadKeys() {
+  var dl = document.querySelector('#rtsKeys dl');
+  if (!dl || dl.querySelector('.pad')) return;
+  var h = '<dt class="hd pad">Controller</dt>';
+  RTS_PAD_LAYOUT.forEach(function (r) { h += '<dt class="pad">' + r[1] + '</dt><dd class="pad">' + r[2] + '</dd>'; });
+  dl.insertAdjacentHTML('beforeend', h);
+}
+/* bound once, by title.js at load */
+function _rtsPadBind() {
+  if (_rtsPadBind.done) return;
+  _rtsPadBind.done = true;
+  _rtsPadKeys();
+  window.addEventListener('gamepadconnected', _rtsPadWake);
+  _rtsPadWake();                                    /* a pad pressed before this page loaded */
+}
+</script>
 <script>/* ui/selhint.js - what a selected unit is FOR, said where the player is looking.
 
    THE ORDERS WERE THERE AND NOTHING SAID SO. A Recon Drone circles wherever it is sent, a Mine
@@ -38614,6 +38971,14 @@ function _rtsRadarOrder(mine, w, attackMove) {
   return true;
 }
 
+/* The building being placed, shown where it would land with its footprint centred on the screen
+   point (mx, my): the mouse's, a finger's, a controller's ring (ui/pad.js). */
+function _rtsGhostAt(mx, my) {
+  var U = window._rtsUI, p = U && U.place ? _rtsGroundAt(mx, my) : null;
+  if (!p) return;
+  var def = rtsStructDef(U.place), tx = _rtsTX(p.x) - ((def.w / 2) | 0), tz = _rtsTX(p.z) - ((def.h / 2) | 0);
+  _rtsGhostMove(tx, tz, _rtsCanPlace('player', U.place, tx, tz));
+}
 function _rtsBindInput() {
   var cv = document.getElementById('rtsCv'), U = window._rtsUI;
   cv.oncontextmenu = function (e) { e.preventDefault(); return false; };
@@ -38652,12 +39017,7 @@ function _rtsBindInput() {
     }
     if (U.drag) { U.drag.x1 = mx; U.drag.y1 = my;
       if (Math.abs(mx - U.drag.x0) > 4 || Math.abs(my - U.drag.y0) > 4) U.drag.moved = true; }
-    if (U.place) {
-      var p = _rtsGroundAt(mx, my);
-      if (p) { var def = rtsStructDef(U.place);
-        var tx = _rtsTX(p.x) - ((def.w / 2) | 0), tz = _rtsTX(p.z) - ((def.h / 2) | 0);
-        _rtsGhostMove(tx, tz, _rtsCanPlace('player', U.place, tx, tz)); }
-    }
+    if (U.place) _rtsGhostAt(mx, my);
   };
   cv.onmouseleave = function () { U.mouse.over = false; };
   cv.onmouseup = function (e) {
@@ -38809,15 +39169,8 @@ function _rtsBindInput() {
      U.mouse, and its only caller was cv.onmousemove - which a touchscreen never fires. So the
      translucent footprint sat at map cell (0,0) for the whole placement while the player
      dragged around looking for somewhere to put a Power Plant, with nothing on screen showing
-     where it would land or whether the ground was legal. Same three lines the mouse path runs. */
-  function _tGhost(p) {
-    if (!U.place) return;
-    var g = _rtsGroundAt(p.x, p.y);
-    if (!g) return;
-    var def = rtsStructDef(U.place);
-    var tx = _rtsTX(g.x) - ((def.w / 2) | 0), tz = _rtsTX(g.z) - ((def.h / 2) | 0);
-    _rtsGhostMove(tx, tz, _rtsCanPlace('player', U.place, tx, tz));
-  }
+     where it would land or whether the ground was legal. The mouse path's own _rtsGhostAt. */
+  function _tGhost(p) { _rtsGhostAt(p.x, p.y); }
 
   cv.addEventListener('touchstart', function (e) {
     e.preventDefault();
@@ -40274,8 +40627,7 @@ function _rtsPanTick(dt) {
      destroying things. RA panned with the arrows and the screen edge in the first place. */
   /* along the SCREEN's axes on the ground, which are the world's while the camera faces north:
      right is the camera's R = (cos yaw, sin yaw), up is -F = (sin yaw, -cos yaw) - cam3d.js */
-  var R3 = _rtsIn3D() ? window._R3D : null, cy = R3 ? R3.cy : 1, sy = R3 ? R3.sy : 0;
-  function pan(a, b) { R.focus.x += (a * cy + b * sy) * sp; R.focus.z += (a * sy - b * cy) * sp; moved = true; }
+  function pan(a, b) { _rtsPanBy(a, b, sp); moved = true; }
   if (k['arrowup'])    pan(0, 1);
   if (k['arrowdown'])  pan(0, -1);
   if (k['arrowleft'])  pan(-1, 0);
@@ -40297,6 +40649,12 @@ function _rtsPanTick(dt) {
     if (U.mouse.y > R.H - m) pan(0, -1);
   }
   if (moved) _rtsClampFocus();
+}
+/* The view moved along the screen's axes on the ground: `a` across, `b` up, `sp` world units each.
+   The arrow keys and the edges above, and a controller's left stick (ui/pad.js). */
+function _rtsPanBy(a, b, sp) {
+  var R = _rtsR, R3 = _rtsIn3D() ? window._R3D : null, cy = R3 ? R3.cy : 1, sy = R3 ? R3.sy : 0;
+  R.focus.x += (a * cy + b * sy) * sp; R.focus.z += (a * sy - b * cy) * sp;
 }
 /* Keep the view on the battlefield. The old fixed clamp was tuned for a perspective camera
    and let the ortho view slide far enough that the off-map background filled a third of the
@@ -42492,6 +42850,7 @@ if (typeof rtsOfflineNote === 'function') rtsOfflineNote();
 if (typeof _rtsUpdateBind === 'function') _rtsUpdateBind();   /* a newer build up? (update.js) */
 if (typeof _rtsProblemsBind === 'function') _rtsProblemsBind();   /* errors this device has met (problems.js) */
 if (typeof _rtsPressBind === 'function') _rtsPressBind();     /* a finger on a button shows (ui/press.js) */
+if (typeof _rtsPadBind === 'function') _rtsPadBind();         /* a controller plays (ui/pad.js) */
 if (typeof _rtsAudioWake === 'function') _rtsAudioWake();     /* a tap wakes a suspended sound (rts.audio.js) */
 if (typeof rtsMapPreviewSoon === 'function') rtsMapPreviewSoon();
 
