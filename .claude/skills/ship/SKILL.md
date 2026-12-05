@@ -11,7 +11,7 @@ ship every verified change all the way, without asking.
 ## 1. Check, in this order (stop at the first red)
 
 ```bash
-cd /home/user/command-conquer
+cd <this skill's base directory>/../../..   # the clone's root, wherever this session put it
 python3 build.py
 NODE_PATH=/opt/node22/lib/node_modules /opt/node22/bin/node test/run.js --no-build --quiet unit
 ```
@@ -20,7 +20,7 @@ Read the unit result **before** starting the full run. Twice a full run was star
 suite and had to be killed, and once the kill missed the runner and two suites ran at once for an
 hour (see the `test-suite` skill).
 
-Then the full suite, in a copy, through the `test-suite` skill (`run-full.sh`). About 35 minutes.
+Then the full suite, in a copy, through the `test-suite` skill (`run-full.sh`). About 70-95 minutes.
 Wait for the notification; do not poll with sleep.
 
 A failure that is timing under load (a `TimeoutError`, a screenshot timeout, a reload that did not
@@ -43,18 +43,31 @@ Anything else is a real failure: fix it, then go round again.
 
 ## 3. Push, PR, merge
 
+Work on the session's own branch, the one its system prompt names; never assume another session's.
+
 ```bash
-git push -u origin claude/command-conquer-rebuild-54ump3
-git rev-parse HEAD            # the 40-character SHA for the merge
+B=$(git branch --show-current)       # the session's branch
+git push -u origin "$B"
+git rev-parse HEAD                   # the 40-character SHA for the merge
 ```
 
-Use the GitHub MCP tools (load them with ToolSearch `select:mcp__github__create_pull_request,mcp__github__merge_pull_request`).
-There is no `gh` CLI.
+GitHub is reached through `gh api` (REST; `gh pr` and the other porcelain commands are refused).
+If `command -v gh` finds nothing, say so and stop.
 
-- `create_pull_request`: owner `jpresseau`, repo `command-conquer`, head `claude/command-conquer-rebuild-54ump3`, base `main`.
-  The body has the problem, what changed (one bullet per file or concern), the tests (the new specs, the mutants, the
-  full-suite count), and ends with the PR attribution from the system reminder.
-- `merge_pull_request`: `merge_method: squash`, `expectedHeadSha: <the full SHA>`, commit title `<PR title> (#<n>)`.
+```bash
+gh api repos/jpresseau/command-conquer/pulls -f title='<title>' -f head="$B" -f base=main -F body=@<body.md> --jq .number
+```
+
+The body has the problem, what changed (one bullet per file or concern), the tests (the new specs,
+the mutants, the full-suite count), and ends with the PR attribution from the system reminder.
+
+CI (`.github/workflows/ci.yml`: the page is what the source builds, then the unit specs) runs on the
+PR and takes about 22 minutes. Wait for it in the background, then merge only on `success`:
+
+```bash
+gh api repos/jpresseau/command-conquer/commits/<SHA>/check-runs --jq '.check_runs[]|.name+" "+.status+" "+(.conclusion//"")'
+gh api -X PUT repos/jpresseau/command-conquer/pulls/<n>/merge -f sha=<SHA> -f merge_method=squash --jq .merged
+```
 
 ## 4. Realign the branch onto the new main
 
@@ -62,8 +75,8 @@ The clone has no fetch refspec, so name the ref:
 
 ```bash
 git fetch origin main:refs/remotes/origin/main
-git checkout -B claude/command-conquer-rebuild-54ump3 origin/main
-git push -u origin claude/command-conquer-rebuild-54ump3 --force-with-lease=claude/command-conquer-rebuild-54ump3:<the SHA you merged>
+git checkout -B "$B" origin/main
+git push -u origin "$B" --force-with-lease="$B:<the SHA you merged>"
 ```
 
 ## 5. Tell the owner

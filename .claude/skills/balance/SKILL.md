@@ -13,7 +13,7 @@ instantly. `e2e/ladder` holds that shape in bands; this skill is for measuring a
 ## A/B a change
 
 ```bash
-cd /home/user/command-conquer
+cd <this skill's base directory>/../../..   # the clone's root, wherever this session put it
 NODE_PATH=/opt/node22/lib/node_modules /opt/node22/bin/node .claude/skills/balance/ladder.js --ref=main
 #   --seeds=5            seeds 9001.. (default 3)
 #   --diffs=normal,hard  rungs (default easy,normal,hard)
