@@ -26,7 +26,7 @@ what the game plays.
 ## Measure it
 
 ```bash
-cd /home/user/command-conquer
+cd <this skill's base directory>/../../..   # the clone's root, wherever this session put it
 node .claude/skills/sound-lab/analyse.js                  # every effect
 node .claude/skills/sound-lab/analyse.js rifle cannon     # some (substrings)
 node .claude/skills/sound-lab/analyse.js --loops          # the ambience loops

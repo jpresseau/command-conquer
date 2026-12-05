@@ -33,7 +33,7 @@ One JSON file, in the scratchpad, with one entry per fault:
 ## Run them
 
 ```bash
-cd /home/user/command-conquer && python3 build.py
+cd <this skill's base directory>/../../.. && python3 build.py   # the clone's root
 /opt/node22/bin/node .claude/skills/mutation-test/mutate.js /path/to/mutants.json --jobs=3
 ```
 

@@ -12,7 +12,7 @@ exempt, and `CLAUDE.md` has its own cap of 400.
 ## Which files
 
 ```bash
-cd /home/user/command-conquer
+cd <this skill's base directory>/../../..   # the clone's root, wherever this session put it
 bash .claude/skills/split-file/cap.sh        # the 15 nearest the cap, OVER / near marked
 ```
 

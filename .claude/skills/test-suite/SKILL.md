@@ -11,7 +11,7 @@ itself carries `@solo` in its opening comment and runs alone at the end. Unknown
 ## The loops
 
 ```bash
-cd /home/user/command-conquer
+cd <this skill's base directory>/../../..   # the clone's root, wherever this session put it
 N="NODE_PATH=/opt/node22/lib/node_modules /opt/node22/bin/node"
 python3 build.py                                   # always first: e2e reads the BUILT index.html
 eval $N test/run.js --no-build --quiet unit        # all unit specs, about 25-40 s

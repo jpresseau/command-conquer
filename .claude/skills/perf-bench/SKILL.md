@@ -6,7 +6,7 @@ description: Measure command-conquer's frame cost in a heavy battle - JS time fo
 # Benchmark a heavy battle
 
 ```bash
-cd /home/user/command-conquer && python3 build.py
+cd <this skill's base directory>/../../.. && python3 build.py   # the clone's root
 NODE_PATH=/opt/node22/lib/node_modules /opt/node22/bin/node .claude/skills/perf-bench/bench.js \
   --label=before [--frames=40] [--units=60] [--zoom=3] [--profile]
 ```
