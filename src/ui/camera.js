@@ -18,8 +18,7 @@ function _rtsPanTick(dt) {
      destroying things. RA panned with the arrows and the screen edge in the first place. */
   /* along the SCREEN's axes on the ground, which are the world's while the camera faces north:
      right is the camera's R = (cos yaw, sin yaw), up is -F = (sin yaw, -cos yaw) - cam3d.js */
-  var R3 = _rtsIn3D() ? window._R3D : null, cy = R3 ? R3.cy : 1, sy = R3 ? R3.sy : 0;
-  function pan(a, b) { R.focus.x += (a * cy + b * sy) * sp; R.focus.z += (a * sy - b * cy) * sp; moved = true; }
+  function pan(a, b) { _rtsPanBy(a, b, sp); moved = true; }
   if (k['arrowup'])    pan(0, 1);
   if (k['arrowdown'])  pan(0, -1);
   if (k['arrowleft'])  pan(-1, 0);
@@ -41,6 +40,12 @@ function _rtsPanTick(dt) {
     if (U.mouse.y > R.H - m) pan(0, -1);
   }
   if (moved) _rtsClampFocus();
+}
+/* The view moved along the screen's axes on the ground: `a` across, `b` up, `sp` world units each.
+   The arrow keys and the edges above, and a controller's left stick (ui/pad.js). */
+function _rtsPanBy(a, b, sp) {
+  var R = _rtsR, R3 = _rtsIn3D() ? window._R3D : null, cy = R3 ? R3.cy : 1, sy = R3 ? R3.sy : 0;
+  R.focus.x += (a * cy + b * sy) * sp; R.focus.z += (a * sy - b * cy) * sp;
 }
 /* Keep the view on the battlefield. The old fixed clamp was tuned for a perspective camera
    and let the ortho view slide far enough that the off-map background filled a third of the
