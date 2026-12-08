@@ -6,7 +6,7 @@
    pixel by pixel, into one canvas: ground tone, relief, dirt patches, roads, water, shore.
    What lives here stamps an OBJECT onto that finished surface from a baked 3D model, at cell
    positions. The two halves share only the canvas context and the seed, which is why the cut
-   is clean; and _sprDrawRock is called from terrain.js while _sprTrees is called from both,
+   is clean; and _sprDrawRockSteps is run by terrain.js while _sprTrees is called from both,
    so both stay global exactly as they were. */
 
 /* Conifers, baked from 3D like everything else. They were stacked 2D ellipses before, which
@@ -62,7 +62,7 @@ function _sprTrees() {
 
 /* The drawn cliffs. Lifted out of _rtsBakeTerrain so the real-artwork path can skip it in one
    line rather than by threading a flag through a hundred lines of painting. */
-function _sprDrawRock(g, G, S, seed) {
+function* _sprDrawRockSteps(g, G, S, seed) {   /* a generator: the ground bake runs it a step at a time */
   var N = RTS_N, TS = RTS_TS, tx, tz;
   function tileAt(x, z) { return _rtsInB(x, z) ? G.terrain[_rtsIdx(x, z)] : -1; }
   /* --- rock ridges. --------------------------------------------------------------------
@@ -124,6 +124,7 @@ function _sprDrawRock(g, G, S, seed) {
         for (var fx2 = tx * TS; fx2 < tx * TS + TS; fx2 += 2)
           if (fld(fx2, fy2) > 0.5) FM[(fy2 >> 1) * HS + (fx2 >> 1)] = 1;
     }
+    if ((tz & 3) === 3) yield;
   }
   for (tz = 0; tz < N; tz++) {
     for (tx = 0; tx < N; tx++) {
@@ -169,8 +170,11 @@ function _sprDrawRock(g, G, S, seed) {
         }
       }
     }
+    if ((tz & 3) === 3) yield;
   }
-  rg.putImageData(rimg, 0, 0);
-  _sprEdge(rockCv.c);
+  /* the outline traced in the pixels before they go on the canvas (the canvas would hold exactly
+     these), and put there a band at a time: each whole-canvas pass was a long step of its own */
+  yield* _sprEdgeSteps(rimg.data, S, S, null, RTS_BAKE_BAND / 2);
+  for (var band = 0; band < S; band += RTS_BAKE_BAND) { rg.putImageData(rimg, 0, 0, 0, band, S, Math.min(RTS_BAKE_BAND, S - band)); yield; }
   g.drawImage(rockCv.c, 0, 0);
 }
