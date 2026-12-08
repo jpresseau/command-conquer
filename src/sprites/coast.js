@@ -12,7 +12,7 @@
    of tracing the grid, and a broken foam line where the wobbled band meets the land. Per
    boundary SAND cell: a wet-sand darkening along the water edge. Called for procedural maps
    only - on a real map the author drew the shore, and terrain.js skips the call. */
-function _sprCoast(g, G, seed, authored, tileAt) {
+function* _sprCoastSteps(g, G, seed, authored, tileAt) {   /* a generator: the ground bake runs it a step at a time */
   var N = RTS_N, TS = RTS_TS, tx, tz;
 
   var _shal = ['#4a7ba6', '#5b8fb8'];               /* lightened water, toward the sky */
@@ -83,5 +83,6 @@ function _sprCoast(g, G, seed, authored, tileAt) {
         }
       }
     }
+    if ((tz & 3) === 3) yield;
   }
 }

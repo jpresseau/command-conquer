@@ -4,13 +4,15 @@
    holds that: real touches through CDP, each one's input delay read in the page as the time from
    the event's own timeStamp to its first listener, while the jobs are known to be running.
    RTS_TAP_WAIT is the ceiling; one slice is 8 ms, and the rest is room for a loaded machine. A
-   job that ran whole - the old way - kept a tap waiting most of a second here. */
+   job that ran whole - the old way - kept a tap waiting most of a second here. A slice is only as
+   short as the longest step in it, so every step of both jobs is held too (RTS_STEP_MAX). */
 var { chromium } = require('playwright');
 var { Suite } = require('../lib/assert.js');
 var { openPage } = require('../lib/game.js');
 
 var S = new Suite('tapspeed');
 var RTS_TAP_WAIT = 120;
+var RTS_STEP_MAX = 60;     /* ms one step of a title job may take here; the longest is about 20 */
 
 (async function () {
   var browser = await chromium.launch();
@@ -49,6 +51,24 @@ var RTS_TAP_WAIT = 120;
        during.length + ' of ' + (w.length - 1) + ' taps during the jobs');
   S.ok('every one of them was answered within ' + RTS_TAP_WAIT + ' ms', long < RTS_TAP_WAIT,
        'longest wait ' + Math.round(long) + ' ms: ' + during.map(function (x) { return Math.round(x.ms); }).join(','));
+  /* EVERY STEP, NOT THE TAPS THAT HAPPENED TO LAND: the taps above all land early, and the bake's
+     tail - the finished picture put on its canvas, the coast, the rock and its outline - was one
+     step of 0.45 s here (1.85 s with the CPU slowed four times, as a phone is), after them. Each
+     job run whole for the map on the title, its steps timed one by one. */
+  var steps = await P.evaluate(function () {
+    var G = _r3dWorld && _r3dWorld.G, out = {};
+    if (!G) return null;
+    function time(k, it) {
+      var n = 0, max = 0, at = -1, r;
+      do { var t = performance.now(); r = it.next(); var d = performance.now() - t; if (d > max) { max = d; at = n; } n++; } while (!r.done);
+      out[k] = { steps: n, max: Math.round(max), at: at };
+    }
+    time('ground', _rtsBakeTerrainSteps(G));
+    time('world', _r3dWorldSteps(G, _r3dWorld.claim));
+    return out;
+  });
+  S.ok('both of the title\'s jobs ran, in many steps (population)', !!steps && steps.ground.steps > 500 && steps.world.steps > 50, JSON.stringify(steps));
+  S.ok('no step of either takes over ' + RTS_STEP_MAX + ' ms', !!steps && steps.ground.max < RTS_STEP_MAX && steps.world.max < RTS_STEP_MAX, JSON.stringify(steps));
   S.ok('no page errors', !g.errors.length, g.errors.join(' | ') || 'none');
 
   await g.close();

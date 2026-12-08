@@ -1040,7 +1040,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
   <div id="rtsErr"></div>
   </div>
   <!-- Which build this is. Stamped by build.py; see build_stamp() there for why it exists. -->
-  <div id="rtsBuild" title="build">e390af1 · 2026-12-05</div>
+  <div id="rtsBuild" title="build">1a71fd8 · 2026-12-08</div>
 </div>
 
 <script>/* lsmove.js - THE GAME'S SETTINGS LIVE UNDER ITS OWN PREFIX. Six apps share this origin and so
@@ -5544,11 +5544,22 @@ function _sprEll(g, cx, cy, rx, ry, col) {
    that touches an opaque one gives one clean line around the whole shape. */
 function _sprEdge(cv, col) {
   var g = cv.getContext('2d'), W = cv.width, H = cv.height;
-  var img = g.getImageData(0, 0, W, H), d = img.data;
+  var img = g.getImageData(0, 0, W, H), it = _sprEdgeSteps(img.data, W, H, col, H);
+  while (!it.next().done) {}
+  g.putImageData(img, 0, 0);
+}
+/* The same outline traced in RGBA pixels `d` (W x H) themselves, `rows` rows a step: the ground
+   bake's rock layer is 3072 square, and traced whole it was the longest step the title's bake had
+   (sprites/scenery.js _sprDrawRockSteps, render/groundwarm.js). */
+function* _sprEdgeSteps(d, W, H, col, rows) {
   var op = new Uint8Array(W * H), i, x, y;
-  for (i = 0; i < W * H; i++) op[i] = d[i * 4 + 3] > 128 ? 1 : 0;
+  for (y = 0; y < H; y++) {
+    for (x = 0, i = y * W; x < W; x++, i++) op[i] = d[i * 4 + 3] > 128 ? 1 : 0;
+    if (y % rows === rows - 1) yield;
+  }
   var c = _sprCol(col || RTS_PAL.out);
   for (y = 0; y < H; y++) {
+    if (y && y % rows === 0) yield;
     for (x = 0; x < W; x++) {
       i = y * W + x;
       if (op[i]) continue;
@@ -5558,7 +5569,6 @@ function _sprEdge(cv, col) {
       d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
     }
   }
-  g.putImageData(img, 0, 0);
 }
 function _sprCol(hex) {
   var n = parseInt(hex.slice(1), 16);
@@ -5661,6 +5671,7 @@ function _rtsBakeTerrain(G) {
   do r = it.next(); while (!r.done);
   return r.value;
 }
+var RTS_BAKE_BAND = 256;                             /* rows of the finished ground put on its canvas a step */
 function* _rtsBakeTerrainSteps(G) {
   var N = RTS_N, S = N * RTS_TS, seed = (G.seed || 1) | 0;
   var t = _sprMake(S, S), g = t.g;
@@ -5800,8 +5811,10 @@ function* _rtsBakeTerrainSteps(G) {
     }
   }
   var authored = null;
-  g.putImageData(img, 0, 0);
-  yield;
+  /* IN BANDS, A STEP EACH: the whole 3072 square in one putImageData was one long step while the
+     title bakes this for the next battle, and taps wait behind every step (render/groundwarm.js,
+     e2e/tapspeed). So were the passes below until each yielded too. The same pixels either way. */
+  for (var band = 0; band < S; band += RTS_BAKE_BAND) { g.putImageData(img, 0, 0, 0, band, S, Math.min(RTS_BAKE_BAND, S - band)); yield; }
 
   /* Scatter that crosses cell lines: tufts, pebbles and bushes placed in world pixels.
 
@@ -5810,6 +5823,7 @@ function* _rtsBakeTerrainSteps(G) {
      the real shoreline took that pass away, the tufts and pebbles surfaced, floating. */
   var i, x, y;
   for (i = 0; i < S * S / 900; i++) {
+    if ((i & 2047) === 2047) yield;
     x = _sprHash(i, 11, seed + 41) * S; y = _sprHash(i, 29, seed + 43) * S;
     var wet = G.terrain[_rtsIdx(Math.min(N - 1, (x / RTS_TS) | 0), Math.min(N - 1, (y / RTS_TS) | 0))];
     if (wet === RTS_T_WATER) continue;
@@ -5865,11 +5879,13 @@ function* _rtsBakeTerrainSteps(G) {
         }
       }
     }
+    yield;                                           /* a step: a row of cells */
   }
   /* The coastline pass lives in sprites/coast.js - it was written here and pushed this file
      past the 500-line cap the layout spec holds every source file to. Procedural maps only:
      on a real map the author drew the shore and `shore !== null` skips it. */
-  if (shore === null) _sprCoast(g, G, seed, authored, tileAt);
+  if (shore === null) yield* _sprCoastSteps(g, G, seed, authored, tileAt);
+  yield;
 
   /* Water gets highlight ripples once the body is down, so they run across tile seams. Not over
      the real thing: RA's own water carries its own movement, and ours on top of it is litter.
@@ -5879,6 +5895,7 @@ function* _rtsBakeTerrainSteps(G) {
      names, RA's own water, was the one case the guard could not catch. The per-cell mask is what
      actually answers the question it was asking. */
   for (var w = 0; shore === null && w < (S * S) / 1400; w++) {
+    if ((w & 2047) === 2047) yield;
     var wx = _sprHash(w, 3, seed + 95) * S, wy = _sprHash(3, w, seed + 97) * S;
     if (tileAt((wx / TS) | 0, (wy / TS) | 0) !== RTS_T_WATER) continue;
     if (authored && authored[_rtsIdx((wx / TS) | 0, (wy / TS) | 0)]) continue;
@@ -5888,10 +5905,13 @@ function* _rtsBakeTerrainSteps(G) {
   }
 
   /* --- cliffs --- */
-  _sprDrawRock(g, G, S, seed);
+  yield;
+  yield* _sprDrawRockSteps(g, G, S, seed);
+  yield;
 
   /* --- bridges: over the water, under everything that stands on the ground --- */
   if (typeof _sprDrawBridges === 'function') _sprDrawBridges(g, G, TS);
+  yield;
 
   /* --- sandbag emplacements --- */
   var bagSpr = _sprSandbag();
@@ -5974,7 +5994,7 @@ function _sprDrawBridges(g, G, TS) {
    pixel by pixel, into one canvas: ground tone, relief, dirt patches, roads, water, shore.
    What lives here stamps an OBJECT onto that finished surface from a baked 3D model, at cell
    positions. The two halves share only the canvas context and the seed, which is why the cut
-   is clean; and _sprDrawRock is called from terrain.js while _sprTrees is called from both,
+   is clean; and _sprDrawRockSteps is run by terrain.js while _sprTrees is called from both,
    so both stay global exactly as they were. */
 
 /* Conifers, baked from 3D like everything else. They were stacked 2D ellipses before, which
@@ -6030,7 +6050,7 @@ function _sprTrees() {
 
 /* The drawn cliffs. Lifted out of _rtsBakeTerrain so the real-artwork path can skip it in one
    line rather than by threading a flag through a hundred lines of painting. */
-function _sprDrawRock(g, G, S, seed) {
+function* _sprDrawRockSteps(g, G, S, seed) {   /* a generator: the ground bake runs it a step at a time */
   var N = RTS_N, TS = RTS_TS, tx, tz;
   function tileAt(x, z) { return _rtsInB(x, z) ? G.terrain[_rtsIdx(x, z)] : -1; }
   /* --- rock ridges. --------------------------------------------------------------------
@@ -6092,6 +6112,7 @@ function _sprDrawRock(g, G, S, seed) {
         for (var fx2 = tx * TS; fx2 < tx * TS + TS; fx2 += 2)
           if (fld(fx2, fy2) > 0.5) FM[(fy2 >> 1) * HS + (fx2 >> 1)] = 1;
     }
+    if ((tz & 3) === 3) yield;
   }
   for (tz = 0; tz < N; tz++) {
     for (tx = 0; tx < N; tx++) {
@@ -6137,9 +6158,12 @@ function _sprDrawRock(g, G, S, seed) {
         }
       }
     }
+    if ((tz & 3) === 3) yield;
   }
-  rg.putImageData(rimg, 0, 0);
-  _sprEdge(rockCv.c);
+  /* the outline traced in the pixels before they go on the canvas (the canvas would hold exactly
+     these), and put there a band at a time: each whole-canvas pass was a long step of its own */
+  yield* _sprEdgeSteps(rimg.data, S, S, null, RTS_BAKE_BAND / 2);
+  for (var band = 0; band < S; band += RTS_BAKE_BAND) { rg.putImageData(rimg, 0, 0, 0, band, S, Math.min(RTS_BAKE_BAND, S - band)); yield; }
   g.drawImage(rockCv.c, 0, 0);
 }
 </script>
@@ -6157,7 +6181,7 @@ function _sprDrawRock(g, G, S, seed) {
    of tracing the grid, and a broken foam line where the wobbled band meets the land. Per
    boundary SAND cell: a wet-sand darkening along the water edge. Called for procedural maps
    only - on a real map the author drew the shore, and terrain.js skips the call. */
-function _sprCoast(g, G, seed, authored, tileAt) {
+function* _sprCoastSteps(g, G, seed, authored, tileAt) {   /* a generator: the ground bake runs it a step at a time */
   var N = RTS_N, TS = RTS_TS, tx, tz;
 
   var _shal = ['#4a7ba6', '#5b8fb8'];               /* lightened water, toward the sky */
@@ -6228,6 +6252,7 @@ function _sprCoast(g, G, seed, authored, tileAt) {
         }
       }
     }
+    if ((tz & 3) === 3) yield;
   }
 }
 </script>

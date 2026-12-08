@@ -17,6 +17,7 @@ function _rtsBakeTerrain(G) {
   do r = it.next(); while (!r.done);
   return r.value;
 }
+var RTS_BAKE_BAND = 256;                             /* rows of the finished ground put on its canvas a step */
 function* _rtsBakeTerrainSteps(G) {
   var N = RTS_N, S = N * RTS_TS, seed = (G.seed || 1) | 0;
   var t = _sprMake(S, S), g = t.g;
@@ -156,8 +157,10 @@ function* _rtsBakeTerrainSteps(G) {
     }
   }
   var authored = null;
-  g.putImageData(img, 0, 0);
-  yield;
+  /* IN BANDS, A STEP EACH: the whole 3072 square in one putImageData was one long step while the
+     title bakes this for the next battle, and taps wait behind every step (render/groundwarm.js,
+     e2e/tapspeed). So were the passes below until each yielded too. The same pixels either way. */
+  for (var band = 0; band < S; band += RTS_BAKE_BAND) { g.putImageData(img, 0, 0, 0, band, S, Math.min(RTS_BAKE_BAND, S - band)); yield; }
 
   /* Scatter that crosses cell lines: tufts, pebbles and bushes placed in world pixels.
 
@@ -166,6 +169,7 @@ function* _rtsBakeTerrainSteps(G) {
      the real shoreline took that pass away, the tufts and pebbles surfaced, floating. */
   var i, x, y;
   for (i = 0; i < S * S / 900; i++) {
+    if ((i & 2047) === 2047) yield;
     x = _sprHash(i, 11, seed + 41) * S; y = _sprHash(i, 29, seed + 43) * S;
     var wet = G.terrain[_rtsIdx(Math.min(N - 1, (x / RTS_TS) | 0), Math.min(N - 1, (y / RTS_TS) | 0))];
     if (wet === RTS_T_WATER) continue;
@@ -221,11 +225,13 @@ function* _rtsBakeTerrainSteps(G) {
         }
       }
     }
+    yield;                                           /* a step: a row of cells */
   }
   /* The coastline pass lives in sprites/coast.js - it was written here and pushed this file
      past the 500-line cap the layout spec holds every source file to. Procedural maps only:
      on a real map the author drew the shore and `shore !== null` skips it. */
-  if (shore === null) _sprCoast(g, G, seed, authored, tileAt);
+  if (shore === null) yield* _sprCoastSteps(g, G, seed, authored, tileAt);
+  yield;
 
   /* Water gets highlight ripples once the body is down, so they run across tile seams. Not over
      the real thing: RA's own water carries its own movement, and ours on top of it is litter.
@@ -235,6 +241,7 @@ function* _rtsBakeTerrainSteps(G) {
      names, RA's own water, was the one case the guard could not catch. The per-cell mask is what
      actually answers the question it was asking. */
   for (var w = 0; shore === null && w < (S * S) / 1400; w++) {
+    if ((w & 2047) === 2047) yield;
     var wx = _sprHash(w, 3, seed + 95) * S, wy = _sprHash(3, w, seed + 97) * S;
     if (tileAt((wx / TS) | 0, (wy / TS) | 0) !== RTS_T_WATER) continue;
     if (authored && authored[_rtsIdx((wx / TS) | 0, (wy / TS) | 0)]) continue;
@@ -244,10 +251,13 @@ function* _rtsBakeTerrainSteps(G) {
   }
 
   /* --- cliffs --- */
-  _sprDrawRock(g, G, S, seed);
+  yield;
+  yield* _sprDrawRockSteps(g, G, S, seed);
+  yield;
 
   /* --- bridges: over the water, under everything that stands on the ground --- */
   if (typeof _sprDrawBridges === 'function') _sprDrawBridges(g, G, TS);
+  yield;
 
   /* --- sandbag emplacements --- */
   var bagSpr = _sprSandbag();

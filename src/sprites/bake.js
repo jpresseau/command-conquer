@@ -306,11 +306,22 @@ function _sprEll(g, cx, cy, rx, ry, col) {
    that touches an opaque one gives one clean line around the whole shape. */
 function _sprEdge(cv, col) {
   var g = cv.getContext('2d'), W = cv.width, H = cv.height;
-  var img = g.getImageData(0, 0, W, H), d = img.data;
+  var img = g.getImageData(0, 0, W, H), it = _sprEdgeSteps(img.data, W, H, col, H);
+  while (!it.next().done) {}
+  g.putImageData(img, 0, 0);
+}
+/* The same outline traced in RGBA pixels `d` (W x H) themselves, `rows` rows a step: the ground
+   bake's rock layer is 3072 square, and traced whole it was the longest step the title's bake had
+   (sprites/scenery.js _sprDrawRockSteps, render/groundwarm.js). */
+function* _sprEdgeSteps(d, W, H, col, rows) {
   var op = new Uint8Array(W * H), i, x, y;
-  for (i = 0; i < W * H; i++) op[i] = d[i * 4 + 3] > 128 ? 1 : 0;
+  for (y = 0; y < H; y++) {
+    for (x = 0, i = y * W; x < W; x++, i++) op[i] = d[i * 4 + 3] > 128 ? 1 : 0;
+    if (y % rows === rows - 1) yield;
+  }
   var c = _sprCol(col || RTS_PAL.out);
   for (y = 0; y < H; y++) {
+    if (y && y % rows === 0) yield;
     for (x = 0; x < W; x++) {
       i = y * W + x;
       if (op[i]) continue;
@@ -320,7 +331,6 @@ function _sprEdge(cv, col) {
       d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
     }
   }
-  g.putImageData(img, 0, 0);
 }
 function _sprCol(hex) {
   var n = parseInt(hex.slice(1), 16);
