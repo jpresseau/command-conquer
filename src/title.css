@@ -274,3 +274,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
   box-shadow:0 0 0 2px rgba(0,0,0,.55),inset 0 0 0 2px rgba(0,0,0,.55);pointer-events:none}
 #rtsPadRet::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#ffd54a}
 #rtsPadRet[hidden]{display:none}
+/* the controller's cursor on the radar (ui/padradar.js) */
+#rtsPadMiniRet{position:absolute;z-index:2;width:16px;height:16px;margin:-8px 0 0 -8px;box-sizing:border-box;border:2px solid #ffd54a;border-radius:50%;
+  box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 6px rgba(255,213,74,.6);pointer-events:none}
+#rtsPadMiniRet[hidden]{display:none}

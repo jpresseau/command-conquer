@@ -141,6 +141,7 @@ function _rtsStrikesTick(dt) {
                   x:k.x + Math.cos(ang) * rad, y:1, z:k.z + Math.sin(ang) * rad });
     }
     if (typeof _rtsSfx === 'function') _rtsSfx('boom', k.x, k.z);
+    if (typeof _rtsPadBuzz === 'function') _rtsPadBuzz('super');   /* felt in a controller: ui/pad.js */
     if (k.side !== 'player') _rtsSay('Our base has been hit by an atomic strike.');
   }
 }

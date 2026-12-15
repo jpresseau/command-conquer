@@ -107,6 +107,7 @@ function _rtsWxTick(dt) {
     (G.bolts = G.bolts || []).push({ x: hit.x, z: hit.z, t: 0 });
     G.fx.push({ kind: 'boom', x: hit.x, y: 1, z: hit.z, t: 0, big: 1.4 });
     if (typeof _rtsSfx === 'function') _rtsSfx('boom', hit.x, hit.z);
+    if (typeof _rtsPadBuzz === 'function') _rtsPadBuzz('bolt');   /* felt in a controller: ui/pad.js */
   }
   /* the bolts the renderer draws, for their instant */
   if (G.bolts) for (i = G.bolts.length - 1; i >= 0; i--) if ((G.bolts[i].t += dt) > 0.35) G.bolts.splice(i, 1);

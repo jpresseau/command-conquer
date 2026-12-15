@@ -55,6 +55,33 @@ function _rtsRadarOrder(mine, w, attackMove) {
 
 /* The building being placed, shown where it would land with its footprint centred on the screen
    point (mx, my): the mouse's, a finger's, a controller's ring (ui/pad.js). */
+/* THE RADAR, by any hand: the mouse and a finger below, a controller's cursor (ui/padradar.js).
+   The world point at fractions (fx, fz) across it; the view moved there; the selection ordered there. */
+function _rtsMiniAt(fx, fz) {
+  var span = RTS_N * RTS_TILE;
+  return { x: (fx - 0.5) * span, z: (fz - 0.5) * span };
+}
+function _rtsMiniLook(w) {
+  if (!_rtsRadarLit()) return false;      /* a dark panel commands nothing and jumps nowhere */
+  _rtsR.focus.x = w.x; _rtsR.focus.z = w.z;
+  _rtsClampFocus();
+  return true;
+}
+function _rtsMiniOrder(w, attackMove) {
+  var G = window._rtsG;
+  if (!G || G.over) return false;
+  if (!_rtsRadarLit()) { _rtsSay('No radar — build a Radar Post to command from the map.'); return false; }
+  var mine = [], i;
+  for (i = 0; i < G.sel.length; i++) {
+    var sv = G.sel[i];
+    if (sv && !sv.dead && !sv.inside && sv.side === 'player' && sv.type === 'unit') mine.push(sv);
+  }
+  if (!mine.length) return false;
+  for (i = 0; i < mine.length; i++) _rtsWayClear(mine[i]);      /* a new order: the queued stops go (core/commands.js) */
+  if (!_rtsRadarOrder(mine, w, !!attackMove)) return false;
+  if (typeof _rtsSfx === 'function') _rtsSfx('order');
+  return true;
+}
 function _rtsGhostAt(mx, my) {
   var U = window._rtsUI, p = U && U.place ? _rtsGroundAt(mx, my) : null;
   if (!p) return;
@@ -141,16 +168,9 @@ function _rtsBindInput() {
   var mini = document.getElementById('rtsMini');
   function miniWorld(e) {
     var r = mini.getBoundingClientRect();
-    var fx = (e.clientX - r.left) / r.width, fz = (e.clientY - r.top) / r.height;
-    var span = RTS_N * RTS_TILE;
-    return { x:(fx - 0.5) * span, z:(fz - 0.5) * span };
+    return _rtsMiniAt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
   }
-  function miniGo(e) {
-    if (!_rtsRadarLit()) return;          /* a dark panel commands nothing and jumps nowhere */
-    var w = miniWorld(e);
-    _rtsR.focus.x = w.x; _rtsR.focus.z = w.z;
-    _rtsClampFocus();
-  }
+  function miniGo(e) { _rtsMiniLook(miniWorld(e)); }
   /* RADAR.CPP's RTacticalClass::Action: a click on the radar with units selected ISSUES AN
      ORDER, it does not move the view. That is how you commit an army across the map without
      scrolling to it. Only a restricted set of actions is allowed from the radar - MOVE,
@@ -164,22 +184,7 @@ function _rtsBindInput() {
 
      The shroud rule is kept exactly: `shadow = !IsMapped` means an unexplored cell cannot be
      targeted, only moved to. */
-  function miniOrder(e) {
-    var G = window._rtsG;
-    if (!G || G.over) return false;
-    if (!_rtsRadarLit()) { _rtsSay('No radar — build a Radar Post to command from the map.'); return false; }
-    var mine = [], i;
-    for (i = 0; i < G.sel.length; i++) {
-      var sv = G.sel[i];
-      if (sv && !sv.dead && !sv.inside && sv.side === 'player' && sv.type === 'unit') mine.push(sv);
-    }
-    if (!mine.length) return false;
-    var w = miniWorld(e);
-    for (i = 0; i < mine.length; i++) _rtsWayClear(mine[i]);      /* a new order: the queued stops go (core/commands.js) */
-    if (!_rtsRadarOrder(mine, w, !!U.attackMove)) return false;
-    if (typeof _rtsSfx === 'function') _rtsSfx('order');
-    return true;
-  }
+  function miniOrder(e) { return _rtsMiniOrder(miniWorld(e), !!U.attackMove); }
   /* LEFT button only. mousedown fires for every button, so without this guard the
      right-click order ALSO recentred the view - the army got its order and the camera
      jumped away from whatever the player was watching. */
