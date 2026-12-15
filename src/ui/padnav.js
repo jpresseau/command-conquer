@@ -12,7 +12,7 @@
    d-pad repeats. The same shape as HighWall's (render3d/gamepad-nav.js on the site), which has
    had it in use longest. */
 var _RTS_PADNAV = { el: null, key: null, hold: null, next: 0 };
-var RTS_PADNAV_SEL = 'button,[role="button"],summary,a[href]';
+var RTS_PADNAV_SEL = 'button,[role="button"],summary,a[href],#rtsMini';   /* and the radar: ui/padradar.js */
 var RTS_PADNAV_FIRST = 400;     /* ms a d-pad direction is held before it repeats */
 var RTS_PADNAV_EVERY = 150;     /* ms between repeats */
 
@@ -114,12 +114,14 @@ function _rtsPadTap(el) {
   if (el.isConnected) el.click();
   if (typeof _rtsSfx === 'function' && window._rtsUI) _rtsSfx('click');
 }
-/* once a frame (ui/pad.js): true when A or B went to the ring rather than the battlefield */
-function _rtsPadNav(p, E, title) {
+/* once a frame (ui/pad.js): true when A or B went to the ring rather than the battlefield. `still`:
+   the d-pad is someone else's this frame (the teams', ui/padarmy.js), so it moves nothing. */
+function _rtsPadNav(p, E, title, still) {
   var N = _RTS_PADNAV, ax = p.axes || [], btn = p.buttons || [], now = performance.now(), d = null;
   var cur = _rtsPadCur();
   if (cur && !_rtsPadReach(cur)) { _rtsPadFocus(null); cur = null; }   /* its screen closed under it */
-  if (_rtsPadBtn(btn[12]) > 0.5 || (title && ax[1] < -0.6)) d = 'u';
+  if (still) d = null;
+  else if (_rtsPadBtn(btn[12]) > 0.5 || (title && ax[1] < -0.6)) d = 'u';
   else if (_rtsPadBtn(btn[13]) > 0.5 || (title && ax[1] > 0.6)) d = 'd';
   else if (_rtsPadBtn(btn[14]) > 0.5 || (title && ax[0] < -0.6)) d = 'l';
   else if (_rtsPadBtn(btn[15]) > 0.5 || (title && ax[0] > 0.6)) d = 'r';
@@ -127,7 +129,11 @@ function _rtsPadNav(p, E, title) {
   else if (N.hold !== d) { N.hold = d; N.next = now + RTS_PADNAV_FIRST; _rtsPadMove(d); }
   else if (now >= N.next) { N.next = now + RTS_PADNAV_EVERY; _rtsPadMove(d); }
   if (!N.el) return false;
-  if (E[0]) { _rtsPadTap(N.el); return true; }
+  if (E[0]) {
+    if (N.el.id === 'rtsMini' && typeof _rtsPadMiniOn === 'function') { if (_rtsPadMiniOn()) _rtsPadFocus(null); }
+    else _rtsPadTap(N.el);
+    return true;
+  }
   if (E[1]) { _rtsPadFocus(null); return true; }
   return false;
 }

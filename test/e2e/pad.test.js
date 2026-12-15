@@ -7,6 +7,7 @@
 var { chromium } = require('playwright');
 var { Suite } = require('../lib/assert.js');
 var { openPage } = require('../lib/game.js');
+var { padInstall } = require('../lib/pad.js');
 
 var S = new Suite('pad');
 
@@ -20,27 +21,7 @@ var S = new Suite('pad');
   var idle = await P.evaluate(function () { return _RTS_PAD.raf; });
   S.ok('with no controller the page polls nothing', idle === 0, String(idle));
 
-  await P.evaluate(function () {
-    var b = []; for (var i = 0; i < 17; i++) b.push({ pressed: false, value: 0 });
-    window.__pad = { id: 'spec pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: b };
-    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: function () { return [window.__pad]; } });
-    window.dispatchEvent(new Event('gamepadconnected'));
-  });
-  async function seen(i, on) {
-    await P.waitForFunction(function (a) { return !!_RTS_PAD.prev[a[0]] === a[1]; }, [i, on], { timeout: 20000 });
-  }
-  async function press(i, hold) {
-    await P.evaluate(function (a) { var b = window.__pad.buttons[a[0]]; b.pressed = true; b.value = 1; if (a[1] !== undefined) { var h = window.__pad.buttons[a[1]]; h.pressed = true; h.value = 1; } }, [i, hold]);
-    await seen(i, true);
-    await P.evaluate(function (a) { [a[0], a[1]].forEach(function (k) { if (k === undefined) return; var b = window.__pad.buttons[k]; b.pressed = false; b.value = 0; }); }, [i, hold]);
-    await seen(i, false);
-  }
-  async function stick(axes, ms) {
-    await P.evaluate(function (a) { window.__pad.axes = a; window.__padT0 = _RTS_PAD.last; }, axes);
-    await P.waitForFunction(function (ms) { return _RTS_PAD.last - window.__padT0 >= ms; }, ms, { timeout: 30000 });
-    await P.evaluate(function () { window.__pad.axes = [0, 0, 0, 0]; });
-    await P.waitForFunction(function () { var t = _RTS_PAD.last; return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(function () { r(_RTS_PAD.last > t); }); }); }); });
-  }
+  var pad = await padInstall(P), press = pad.press, stick = pad.stick;
   function ring() { return P.evaluate(function () { var e = _RTS_PADNAV.el; return e ? { id: e.id, t: e.textContent.trim().slice(0, 24), on: e.classList.contains('rts-padfocus'), r: e.getBoundingClientRect().toJSON() } : null; }); }
 
   /* THE TITLE */

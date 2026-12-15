@@ -55,6 +55,7 @@ function _rtsAttacked(side, at) {
   if (at) G.alert = { x: at.x, z: at.z, t: G.t };
   _rtsSay('Your base is under attack!', 4, at ? { x: at.x, z: at.z } : null);
   if (typeof _rtsSfx === 'function') _rtsSfx('alert');
+  if (typeof _rtsPadBuzz === 'function') _rtsPadBuzz('alert');   /* a controller in the hands: ui/pad.js */
 }
 /* A UNIT OF THE PLAYER'S HIT, and it used to say nothing: only a building raised the warning, so
    three buggies could shoot a harvester for the forty seconds it takes to kill one, across the
@@ -74,6 +75,7 @@ function _rtsUnitAttacked(tgt) {
   G.alert = { x: tgt.x, z: tgt.z, t: G.t };
   _rtsSay(harv ? 'Harvester under attack!' : 'Our forces are under attack!', 4, { x: tgt.x, z: tgt.z }, harv ? tgt : null);
   if (typeof _rtsSfx === 'function') _rtsSfx('alert');
+  if (typeof _rtsPadBuzz === 'function') _rtsPadBuzz('hit');
 }
 /* ...AND WHAT WAS LOST: a building by its name, a harvester - the losses that change what the
    player can do next. Not every unit: an army in a fight loses one every few seconds. */
