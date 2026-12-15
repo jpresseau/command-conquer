@@ -11,7 +11,11 @@
    match from rtsOpen, before the first frame; false when the browser gives no WebGL, and rtsOpen
    then refuses the match with a reason rather than showing a black screen. */
 function _r3dStart() {
-  var R3 = window._R3D || _r3dInit();
+  var R3 = window._R3D;
+  /* one the title made (render3d/glwarm.js) and lost before any battle drew with it: made again
+     now, rather than a battle opening on a blank field while lost3d.js waits it out */
+  if (R3 && !R3.on && (R3.lost || R3.gl.isContextLost())) R3 = window._R3D = null;
+  R3 = R3 || (typeof _r3dGlFinish === 'function' && _r3dGlFinish()) || _r3dInit();
   if (!R3) return false;
   R3.on = true;
   /* the tier the player chose, or AUTO's starting one (render3d/quality3d.js) */

@@ -31,32 +31,39 @@ var FRAMES = 30;
   var browser = await chromium.launch();
   var g = await openPage(browser, { device: devices['iPhone 13'] });
 
-  /* Wrapped before the match builds its context, and attributed by stack rather than by size:
-     the two layers are both 128x128 canvases and would otherwise be indistinguishable. */
+  /* Wrapped before the match draws with its context, and attributed by stack rather than by size:
+     the two layers are both 128x128 canvases and would otherwise be indistinguishable. The title
+     makes the renderer ahead of the first battle (render3d/glwarm.js), so the context may exist
+     already: that one is wrapped as well, once the title's job is done, and any later one as it
+     is made. */
+  await g.page.waitForFunction(function () { return typeof _R3D_GLWARM === 'undefined' || !_R3D_GLWARM; }, null, { timeout: 120000 }).catch(function () {});
   await g.page.evaluate(function () {
     window.__up = { fog: 0, ore: 0, other: 0, bytes: 0 };
+    function wrap(ctx) {
+      if (!ctx || ctx.__wrapped) return;
+      ctx.__wrapped = 1;
+      ['texImage2D', 'texSubImage2D'].forEach(function (fn) {
+        var real = ctx[fn].bind(ctx);
+        ctx[fn] = function () {
+          var U = window.__up, st = (new Error()).stack || '';
+          if (/_r3dFog/.test(st)) U.fog++;
+          else if (/_r3dOreTex/.test(st)) U.ore++;
+          else U.other++;
+          for (var k = 0; k < arguments.length; k++) {
+            var a = arguments[k];
+            if (a && a.width && a.height) { U.bytes += a.width * a.height * 4; break; }
+          }
+          return real.apply(null, arguments);
+        };
+      });
+    }
     var realGet = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind) {
       var ctx = realGet.apply(this, arguments);
-      if (ctx && /webgl/i.test(String(kind)) && !ctx.__wrapped) {
-        ctx.__wrapped = 1;
-        ['texImage2D', 'texSubImage2D'].forEach(function (fn) {
-          var real = ctx[fn].bind(ctx);
-          ctx[fn] = function () {
-            var U = window.__up, st = (new Error()).stack || '';
-            if (/_r3dFog/.test(st)) U.fog++;
-            else if (/_r3dOreTex/.test(st)) U.ore++;
-            else U.other++;
-            for (var k = 0; k < arguments.length; k++) {
-              var a = arguments[k];
-              if (a && a.width && a.height) { U.bytes += a.width * a.height * 4; break; }
-            }
-            return real.apply(null, arguments);
-          };
-        });
-      }
+      if (ctx && /webgl/i.test(String(kind))) wrap(ctx);
       return ctx;
     };
+    if (window._R3D && window._R3D.gl) wrap(window._R3D.gl);
   });
 
   await g.start(7, 20, { freeze: true });

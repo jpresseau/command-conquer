@@ -40,8 +40,16 @@
 var _RTS_TREES = null;
 function _sprTrees() {
   if (_RTS_TREES) return _RTS_TREES;
+  var it = _sprTreeSteps(), r;
+  do r = it.next(); while (!r.done);
+  return r.value;
+}
+/* ...a variant a step, for the title's bake of the sheet (sprites/assemble.js _rtsSpriteSteps) */
+function* _sprTreeSteps() {
+  if (_RTS_TREES) return _RTS_TREES;
   var TR = RTS_PAL.tree, out = [], PS = RTS_PS;
   for (var v = 0; v < 5; v++) {
+    if (v) yield;
     var sc = [0.74, 0.86, 1.0, 1.13, 1.28][v], m = [];
     _r3Cyl(m, 0, 0, 0, 1.6 * sc, 5 * sc, TR[4], TR[4], 8);            /* trunk */
     var tiers = (v & 1) ? 4 : 3;

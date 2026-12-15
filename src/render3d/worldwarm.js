@@ -7,9 +7,15 @@
    GL context, so the title makes them for the map its preview shows, a step at a time in tasks of
    RTS_WORLD_SLICE ms, and the battle's first frame only uploads them - if its map and scenery plan
    are the same ones (the key); any other map is built as before. A start that comes while the
-   job is part done finishes it there. window.RTS_WORLD_OFF turns it off. */
+   job is part done finishes it there. window.RTS_WORLD_OFF turns it off.
+
+   AND THE ORE AND THE SEA after it (render3d/ore3d.js _r3dOreArrays, world3d.js _r3dWaterArrays):
+   the first frame's other two builds, 180 ms of it here once the world was off it, are arrays
+   before they are GL too. The battle's first build takes the world (_r3dWorldTake), which leaves
+   the rest for the ore and the water to take in turn (_r3dWarmLeft) - each once, for that map. */
 var RTS_WORLD_SLICE = 8;
-var _r3dWorld = null;                                /* { key, it, parts, G, claim } - one map at a time */
+var _r3dWorld = null;                                /* { key, it, parts, ore, water, G, claim } - one map at a time */
+var _R3D_WARM_LEFT = null;                           /* what a battle's first build has still to take: { G, ore, water } */
 
 /* Everything the world's arrays read: the map's cells, heights and ore, the scenery plan's claims,
    the map size and the two before-picture switches. */
@@ -40,6 +46,22 @@ function _r3dMeshJoin(bits) {
   return { pos: pos, nrm8: nrm8, col8: col8, verts: nv, top: top };
 }
 
+/* The world, then the ore field a chunk at a time, then the sea's sheet: everything the first
+   frame's _r3dWorldTick builds that is arrays before it is GL. Each with the map as G, as the
+   world's steps are (_r3dWorldStep), because the height reads go through window._rtsG. */
+function* _r3dWarmSteps(G, claim) {
+  var parts = yield* _r3dWorldSteps(G, claim), ore = [], C = Math.ceil(RTS_N / R3D_ORE_CHUNK), k;
+  for (k = 0; k < C * C; k++) { ore.push(_r3dWithMap(G, _r3dOreArrays, k)); yield; }
+  var water = _r3dWithMap(G, _r3dWaterArrays);
+  return { parts: parts, ore: ore, water: water };
+}
+function _r3dWithMap(G, fn, k) {
+  var keep = window._rtsG;
+  window._rtsG = G;
+  try { return fn(G, k); } finally { window._rtsG = keep; }
+}
+function _r3dWarmDone(job, v) { job.parts = v.parts; job.ore = v.ore; job.water = v.water; }
+
 function _r3dWorldWarm(G) {
   if (window.RTS_WORLD_OFF || !G || !G.terrain || typeof _r3dSceneryPlan !== 'function') return;
   var keep = window._rtsG, claim;
@@ -47,14 +69,14 @@ function _r3dWorldWarm(G) {
   try { claim = _r3dSceneryPlan(G).claim; } finally { window._rtsG = keep; }
   var key = _r3dWorldKey(G, claim);
   if (!key || (_r3dWorld && _r3dWorld.key === key)) return;
-  var job = _r3dWorld = { key: key, it: _r3dWorldSteps(G, claim), parts: null, G: G, claim: claim };
+  var job = _r3dWorld = { key: key, it: _r3dWarmSteps(G, claim), parts: null, ore: null, water: null, G: G, claim: claim };
   (function slice() {
     if (_r3dWorld !== job || job.parts) return;
     var home = document.getElementById('rtsHome');
     if (!home || home.classList.contains('gone')) return;   /* a battle is up: it builds its own */
     var t0 = Date.now(), r;
     do { r = job.it.next(); } while (!r.done && Date.now() - t0 < RTS_WORLD_SLICE);
-    if (r.done) job.parts = r.value; else setTimeout(slice, 0);
+    if (r.done) _r3dWarmDone(job, r.value); else setTimeout(slice, 0);
   })();
 }
 
@@ -62,9 +84,19 @@ function _r3dWorldWarm(G) {
    once, and dropped either way: they are tens of megabytes and the battle has its own now. */
 function _r3dWorldTake(G, claim) {
   var job = _r3dWorld;
-  _r3dWorld = null;
+  _r3dWorld = null; _R3D_WARM_LEFT = null;
   if (!job || window.RTS_WORLD_OFF || job.key !== _r3dWorldKey(G, claim)) return null;
-  if (!job.parts) { var r; do r = job.it.next(); while (!r.done); job.parts = r.value; }
+  if (!job.parts) { var r; do r = job.it.next(); while (!r.done); _r3dWarmDone(job, r.value); }
+  _R3D_WARM_LEFT = { G: G, ore: job.ore, water: job.water };
   window._r3dWorldTook = job.key;                   /* for e2e/startcost */
   return job.parts;
+}
+/* What the title made for G after the world - ore chunk k's arrays and bounds, or the sea's - or
+   null; each taken once, so a later rebuild of that chunk (ore3d.js _r3dOreTick) makes its own. */
+function _r3dWarmLeft(G, kind, k) {
+  var L = _R3D_WARM_LEFT, v = null;
+  if (!L || L.G !== G) return null;
+  if (kind === 'water') { v = L.water; L.water = null; }
+  else if (L.ore) { v = L.ore[k] || null; L.ore[k] = null; }
+  return v;
 }

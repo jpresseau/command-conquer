@@ -43,10 +43,20 @@ function _r3dOreSums(G) {
   return out;
 }
 
-/* One chunk's crystals, or null if it has none. BULK GEOMETRY, so the model segment floor is
+/* One chunk's crystals, or null if it has none: its arrays (the title's, when it made them for
+   this map - render3d/worldwarm.js) put on the GPU. */
+function _r3dOreChunk(G, k) {
+  var R3 = window._R3D, A = (typeof _r3dWarmLeft === 'function' && _r3dWarmLeft(G, 'ore', k)) || _r3dOreArrays(G, k);
+  R3.oreBuilds = (R3.oreBuilds || 0) + 1;
+  if (!A.a) return null;
+  var m = _r3dMeshUpload(R3.gl, A.a);
+  m.x0 = A.x0; m.x1 = A.x1; m.z0 = A.z0; m.z1 = A.z1;
+  return m;
+}
+/* ...and those arrays, with its bounds, and no GL. BULK GEOMETRY, so the model segment floor is
    lifted for the duration - see _r3SegBulk in r3d/primitives.js. */
-function _r3dOreChunk(G, k) { return _r3SegBulk(function () {
-  var R3 = window._R3D, gl = R3.gl, N = RTS_N, C = Math.ceil(N / R3D_ORE_CHUNK);
+function _r3dOreArrays(G, k) { return _r3SegBulk(function () {
+  var N = RTS_N, C = Math.ceil(N / R3D_ORE_CHUNK);
   var cz = k / C | 0, cx = k % C, half = RTS_TILE / 2;
   var z0 = cz * R3D_ORE_CHUNK, z1 = Math.min(N, z0 + R3D_ORE_CHUNK);
   var x0 = cx * R3D_ORE_CHUNK, x1 = Math.min(N, x0 + R3D_ORE_CHUNK);
@@ -63,13 +73,10 @@ function _r3dOreChunk(G, k) { return _r3SegBulk(function () {
       _r3dLiftFrom(faces, o0, _rtsTileElev(tx, tz));
     }
   }
-  R3.oreBuilds = (R3.oreBuilds || 0) + 1;
-  if (!faces.length) return null;
-  var m = _r3dBuildMesh(gl, faces);
   /* the chunk's cells, and a tile beyond them for the crystals that lean out of the edge */
-  m.x0 = _rtsWX(x0) - half - RTS_TILE; m.x1 = _rtsWX(x1 - 1) + half + RTS_TILE;
-  m.z0 = _rtsWX(z0) - half - RTS_TILE; m.z1 = _rtsWX(z1 - 1) + half + RTS_TILE;
-  return m;
+  return { a: faces.length ? _r3dMeshArrays(faces) : null,
+           x0: _rtsWX(x0) - half - RTS_TILE, x1: _rtsWX(x1 - 1) + half + RTS_TILE,
+           z0: _rtsWX(z0) - half - RTS_TILE, z1: _rtsWX(z1 - 1) + half + RTS_TILE };
 }); }
 
 function _r3dOreFree(m) {
