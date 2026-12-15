@@ -393,10 +393,11 @@ function _r3dMatFS() {
 /* The materials program when they are wanted and it builds; null for the baked ground. */
 function _r3dMatProgram(gl, R3, G) {
   if (window.RTS_GROUND_LEGACY || !G || !R3.oreTex || R3.matFail) return null;
-  if (!R3.matP) {
-    try { R3.matP = _r3dProgram(gl, R3D_TEX_VS, _r3dMatFS()); } catch (e) { R3.matP = null; }
-    if (!R3.matP) { R3.matFail = 1; return null; }
-  }
+  if (!R3.matP && !_r3dMatMake(gl, R3)) { R3.matFail = 1; return null; }
+  return R3.matP;
+}
+function _r3dMatMake(gl, R3) {   /* the program itself - the title makes it ahead (render3d/glwarm.js) */
+  try { R3.matP = _r3dProgram(gl, R3D_TEX_VS, _r3dMatFS()); } catch (e) { R3.matP = null; }
   return R3.matP;
 }
 

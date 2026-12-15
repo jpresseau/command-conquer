@@ -389,12 +389,24 @@ function _r3dWorldBuild(G) {
 var R3D_WATER_SUB = 6;
 var R3D_WATER_Y = 0.10;        /* clear of the ground plane, under the cast shadows at 0.12 */
 
-function _r3dWaterBuild(G) { return _r3SegBulk(function () {
+function _r3dWaterBuild(G) {
+  var R3 = window._R3D, gl = R3.gl;
+  if (R3.waterMesh) {
+    gl.deleteBuffer(R3.waterMesh.p); gl.deleteBuffer(R3.waterMesh.n);
+    gl.deleteBuffer(R3.waterMesh.c);
+  }
+  _r3dSeaMask(G);
+  var w = (typeof _r3dWarmLeft === 'function' && _r3dWarmLeft(G, 'water')) || _r3dWaterArrays(G);   /* the title's: worldwarm.js */
+  R3.waterMesh = w.a ? _r3dMeshUpload(gl, w.a) : null;
+  R3.waterTris = w.tris;
+}
+/* the sheet as arrays, and no GL: the title makes them for the next battle (render3d/worldwarm.js) */
+function _r3dWaterArrays(G) { return _r3SegBulk(function () {
   /* BULK GEOMETRY, so the model segment floor is lifted for the duration - see
      _r3SegBulk in r3d/primitives.js. A tree canopy at 24 sides instead of 10 took
      the static world from 1,049,608 triangles to 2,112,650, for shapes a few pixels
      across, on a batch that is drawn every frame and again from the sun. */
-  var R3 = window._R3D, gl = R3.gl, N = RTS_N, faces = [];
+  var N = RTS_N, faces = [];
   var half = RTS_TILE / 2, step = RTS_TILE / R3D_WATER_SUB;
   var P = RTS_PAL.water;
   function isWater(x, z) {
@@ -421,15 +433,8 @@ function _r3dWaterBuild(G) { return _r3SegBulk(function () {
       }
     }
   }
-  if (R3.waterMesh) {
-    gl.deleteBuffer(R3.waterMesh.p); gl.deleteBuffer(R3.waterMesh.n);
-    gl.deleteBuffer(R3.waterMesh.c);
-  }
-  _r3dSeaMask(G);
-  R3.waterMesh = faces.length ? _r3dBuildMesh(gl, faces) : null;
-  R3.waterTris = faces.length * 2;
-});
-}
+  return { a: faces.length ? _r3dMeshArrays(faces) : null, tris: faces.length * 2 };
+}); }
 /* The water mask the shoreline is cut from: one texel per cell, 255 on water, LINEAR. Rebuilt
    whenever the tide moves (core/tide.js bumps G.tideRev), so flats the sea has gone out from
    are cut out of the sheet and the ground under them shows - the coast walks out and back. */

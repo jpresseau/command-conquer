@@ -1044,7 +1044,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
   <div id="rtsErr"></div>
   </div>
   <!-- Which build this is. Stamped by build.py; see build_stamp() there for why it exists. -->
-  <div id="rtsBuild" title="build">687138a · 2026-12-15</div>
+  <div id="rtsBuild" title="build">870034d · 2026-12-15</div>
 </div>
 
 <script>/* lsmove.js - THE GAME'S SETTINGS LIVE UNDER ITS OWN PREFIX. Six apps share this origin and so
@@ -6032,8 +6032,16 @@ function _sprDrawBridges(g, G, TS) {
 var _RTS_TREES = null;
 function _sprTrees() {
   if (_RTS_TREES) return _RTS_TREES;
+  var it = _sprTreeSteps(), r;
+  do r = it.next(); while (!r.done);
+  return r.value;
+}
+/* ...a variant a step, for the title's bake of the sheet (sprites/assemble.js _rtsSpriteSteps) */
+function* _sprTreeSteps() {
+  if (_RTS_TREES) return _RTS_TREES;
   var TR = RTS_PAL.tree, out = [], PS = RTS_PS;
   for (var v = 0; v < 5; v++) {
+    if (v) yield;
     var sc = [0.74, 0.86, 1.0, 1.13, 1.28][v], m = [];
     _r3Cyl(m, 0, 0, 0, 1.6 * sc, 5 * sc, TR[4], TR[4], 8);            /* trunk */
     var tiers = (v & 1) ? 4 : 3;
@@ -10540,29 +10548,62 @@ function _sprFx() {
 
 function _rtsSprites() {
   if (_RTS_SPR) return _RTS_SPR;
-  var S = { ore: _sprOre(RTS_PAL.ore, false), gem: _sprOre(RTS_PAL.gem, true),
-    bld: {}, unit: {}, prone: {}, fx: _sprFx(), pad: {} };
-  RTS_STRUCTS.forEach(function (d) { S.pad[d.key] = _sprPad(d.w, d.h); });
+  var it = _RTS_SPR_JOB || _rtsSpriteSteps(), r;     /* the title's, part done, is finished here */
+  _RTS_SPR_JOB = null;
+  do r = it.next(); while (!r.done);
+  _RTS_SPR = r.value;
+  return _RTS_SPR;
+}
+/* THE SHEET A PIECE A STEP. Opening a battle baked it whole - 170 ms here, the largest piece of the
+   start that is neither the map nor the GPU - and closing one throws it away (render/icons.js
+   _rtsRDispose), so every battle paid it. The title bakes it while the player chooses, in tasks of
+   RTS_SPR_SLICE ms (_rtsSpritesWarm), and the battle takes it. The same canvases either way: the
+   steps are the old body's, in its order, with a yield between them. window.RTS_SPR_OFF turns the
+   title's bake off. */
+var RTS_SPR_SLICE = 8;
+var _RTS_SPR_JOB = null;
+function* _rtsSpriteSteps() {
+  var S = { ore: _sprOre(RTS_PAL.ore, false), gem: null, bld: {}, unit: {}, prone: {}, fx: null, pad: {} };
+  yield;
+  S.gem = _sprOre(RTS_PAL.gem, true); S.fx = _sprFx();
+  yield;
+  for (var i = 0; i < RTS_STRUCTS.length; i++) { var d = RTS_STRUCTS[i]; S.pad[d.key] = _sprPad(d.w, d.h); if (i % 4 === 3) yield; }
   S.bag = _sprSandbag();
   /* The forest. In the sheet rather than stamped into the ground canvas since the trees left
      the terrain bake - see the note on _sprTrees in sprites/scenery.js. */
-  S.tree = _sprTrees();
+  S.tree = yield* _sprTreeSteps();
+  yield;
   S.wave = _sprWaterCycle();
   S.scorch = _sprScorch();
   S.crater = _sprCrater();
   S.crate = _sprCrate();
   S.fire = _sprFire();
   S.corpse = _sprCorpse();
-  ['player', 'enemy'].forEach(function (side) { _sprBakeSide(S, side); });
+  yield;
+  _sprBakeSide(S, 'player');
+  yield;
+  _sprBakeSide(S, 'enemy');
   /* One flame set, referenced twice. `_sprFx` cannot call `_sprFire()` itself without
      baking a second identical set of canvases - same pixels, twice the memory, and two
      things that are supposed to be the same fire drifting apart the moment either is
      retuned. Assigned here, where both already exist. */
   S.fx.fire = S.fire;
-  _RTS_SPR = S;
   return S;
 }
-
+/* the title's bake of the sheet, while it is up (render3d/worldwarm.js and render/groundwarm.js
+   are its others) */
+function _rtsSpritesWarm() {
+  if (_RTS_SPR || _RTS_SPR_JOB || window.RTS_SPR_OFF) return;
+  var job = _RTS_SPR_JOB = _rtsSpriteSteps();
+  (function slice() {
+    if (_RTS_SPR_JOB !== job) return;
+    var home = document.getElementById('rtsHome');
+    if (!home || home.classList.contains('gone')) return;   /* a battle is up: _rtsSprites finishes it */
+    var t0 = Date.now(), r;
+    do { r = job.next(); } while (!r.done && Date.now() - t0 < RTS_SPR_SLICE);
+    if (r.done) { _RTS_SPR = r.value; _RTS_SPR_JOB = null; } else setTimeout(slice, 0);
+  })();
+}
 /* One seat's buildings, units and prone men in its own colours. The two that always play are baked
    with the sheet; an ally's or a second foe's only when a battle has one (_rtsSpritesFor), so the
    title screen pays nothing for seats a battle may never use. */
@@ -27810,8 +27851,15 @@ var R3D_MESH_VS =
    beside the textures it samples and the mesh it draws, which is where it belonged anyway;
    _r3dInit below still builds it, because that is where every program is built. */
 
-function _r3dInit() {
-  var cv = document.getElementById('rtsCv3d');
+/* The renderer, on `cv` (the battle's #rtsCv3d when none is given). A step at a time for the title,
+   which makes it ahead of the first battle (render3d/glwarm.js); whole for everyone else. */
+function _r3dInit(cv) {
+  var it = _r3dInitSteps(cv), r;
+  do r = it.next(); while (!r.done);
+  return r.value;
+}
+function* _r3dInitSteps(cv) {
+  cv = cv || document.getElementById('rtsCv3d');
   if (!cv) return null;
   /* preserveDrawingBuffer, deliberately. Without it the buffer is discarded after each
      composite, which is invisible to a player but reads back BLACK in any capture - and this
@@ -27832,6 +27880,7 @@ function _r3dInit() {
   var gl = cv.getContext('webgl2', opts), gl2 = !!gl;
   if (!gl) { gl = cv.getContext('webgl', opts); gl2 = false; }
   if (!gl) return null;
+  yield;
   var R3;
   try {
     R3 = {
@@ -27848,7 +27897,9 @@ function _r3dInit() {
   /* The shadow map and the occlusion are the two parts of the mode allowed to fail on their
      own: a driver that will not give a render target still gets the world, just unshaded and
      unoccluded. */
+  yield;
   try { R3.shadowReady = _r3dShadowInit(R3); } catch (e) { R3.shadowReady = false; }
+  yield;
   try { R3.postReady = _r3dPostInit(R3); } catch (e) { R3.postReady = false; }
   _r3dWatchLoss(R3);                    /* a phone may take the context away: render3d/lost3d.js */
   window._R3D = R3;
@@ -28147,7 +28198,11 @@ var R3D_MESH_FS =
    match from rtsOpen, before the first frame; false when the browser gives no WebGL, and rtsOpen
    then refuses the match with a reason rather than showing a black screen. */
 function _r3dStart() {
-  var R3 = window._R3D || _r3dInit();
+  var R3 = window._R3D;
+  /* one the title made (render3d/glwarm.js) and lost before any battle drew with it: made again
+     now, rather than a battle opening on a blank field while lost3d.js waits it out */
+  if (R3 && !R3.on && (R3.lost || R3.gl.isContextLost())) R3 = window._R3D = null;
+  R3 = R3 || (typeof _r3dGlFinish === 'function' && _r3dGlFinish()) || _r3dInit();
   if (!R3) return false;
   R3.on = true;
   /* the tier the player chose, or AUTO's starting one (render3d/quality3d.js) */
@@ -29763,10 +29818,11 @@ function _r3dMatFS() {
 /* The materials program when they are wanted and it builds; null for the baked ground. */
 function _r3dMatProgram(gl, R3, G) {
   if (window.RTS_GROUND_LEGACY || !G || !R3.oreTex || R3.matFail) return null;
-  if (!R3.matP) {
-    try { R3.matP = _r3dProgram(gl, R3D_TEX_VS, _r3dMatFS()); } catch (e) { R3.matP = null; }
-    if (!R3.matP) { R3.matFail = 1; return null; }
-  }
+  if (!R3.matP && !_r3dMatMake(gl, R3)) { R3.matFail = 1; return null; }
+  return R3.matP;
+}
+function _r3dMatMake(gl, R3) {   /* the program itself - the title makes it ahead (render3d/glwarm.js) */
+  try { R3.matP = _r3dProgram(gl, R3D_TEX_VS, _r3dMatFS()); } catch (e) { R3.matP = null; }
   return R3.matP;
 }
 
@@ -31768,17 +31824,19 @@ function _r3dFootSend(gl, R3, P, A, n, cam, invD, amt) {
   for (i = 0; i < loc.length; i++) if (loc[i] >= 0) gl.disableVertexAttribArray(loc[i]);
 }
 
+/* the shade's program and buffer - the title makes them ahead (render3d/glwarm.js) */
+function _r3dFootMake(gl, R3) {
+  try { R3.footP = _r3dProgram(gl, _r3dRingVS(), _r3dFootFS()); } catch (e) { R3.footP = null; }
+  if (R3.footP && !R3.footBuf) R3.footBuf = gl.createBuffer();
+  return R3.footP;
+}
 function _r3dFootDraw(gl, R3, G, cam, invD, view) {
   var amt = R3.footAmt === undefined ? 1 : R3.footAmt;
   R3.foots = 0;
   if (!(amt > 0) || R3.footFail) return 0;
   var n = _r3dFootBuild(G, R3, view);
   if (!n) return 0;
-  if (!R3.footP) {
-    try { R3.footP = _r3dProgram(gl, _r3dRingVS(), _r3dFootFS()); } catch (e) { R3.footP = null; }
-    if (!R3.footP) { R3.footFail = 1; return 0; }
-    R3.footBuf = gl.createBuffer();
-  }
+  if (!R3.footP && !_r3dFootMake(gl, R3)) { R3.footFail = 1; return 0; }
   /* by night the whole map is in shade, and a unit's own is most of the way to it already */
   var P = R3.footP, night = (R3.sky && R3.sky.night) || 0;
   _r3dFootSend(gl, R3, P, R3.footA, n, cam, invD, Math.min(1, amt) * R3D_FOOT_A * (1 - 0.45 * night));
@@ -32440,20 +32498,21 @@ function _r3dFxDrawSprites(G, cam, invD) {
   return drawn;
 }
 
+/* the shaded path's program and buffers - the title makes them ahead (render3d/glwarm.js) */
+function _r3dFx2Make(gl, R3) {
+  try {
+    R3.fx2P = _r3dProgram(gl, R3D_FX2_VS, R3D_FX2_FS);
+    R3.fx2BufM = gl.createBuffer(); R3.fx2BufL = gl.createBuffer(); R3.fx2IdxE = gl.createBuffer();
+    R3.fxV = _r3dFxView();
+  } catch (e) { R3.fx2P = null; }
+  return R3.fx2P;
+}
 /* THE SHADED PATH - see fxglsl3d.js and fxemit3d.js. RTS_FX_SPRITES puts the sprite quads back,
    which is the before-picture every effects spec measures against. */
 function _r3dFxDraw(G, cam, invD) {
   if (typeof RTS_FX_SPRITES !== 'undefined' && RTS_FX_SPRITES) return _r3dFxDrawSprites(G, cam, invD);
   var R3 = window._R3D, gl = R3.gl, V, i;
-  if (!R3.fx2P) {
-    if (R3.fx2Fail) return _r3dFxDrawSprites(G, cam, invD);
-    try {
-      R3.fx2P = _r3dProgram(gl, R3D_FX2_VS, R3D_FX2_FS);
-      R3.fx2BufM = gl.createBuffer(); R3.fx2BufL = gl.createBuffer(); R3.fx2IdxE = gl.createBuffer();
-      R3.fxV = _r3dFxView();
-    } catch (e) { R3.fx2P = null; R3.fx2Fail = 1; return _r3dFxDrawSprites(G, cam, invD); }
-    if (!R3.fx2P) { R3.fx2Fail = 1; return _r3dFxDrawSprites(G, cam, invD); }
-  }
+  if (!R3.fx2P && (R3.fx2Fail || !_r3dFx2Make(gl, R3))) { R3.fx2Fail = 1; return _r3dFxDrawSprites(G, cam, invD); }
   var P = R3.fx2P, emit = !!R3.fxEmitPass;
   V = R3.fxV;
 
@@ -34640,12 +34699,24 @@ function _r3dWorldBuild(G) {
 var R3D_WATER_SUB = 6;
 var R3D_WATER_Y = 0.10;        /* clear of the ground plane, under the cast shadows at 0.12 */
 
-function _r3dWaterBuild(G) { return _r3SegBulk(function () {
+function _r3dWaterBuild(G) {
+  var R3 = window._R3D, gl = R3.gl;
+  if (R3.waterMesh) {
+    gl.deleteBuffer(R3.waterMesh.p); gl.deleteBuffer(R3.waterMesh.n);
+    gl.deleteBuffer(R3.waterMesh.c);
+  }
+  _r3dSeaMask(G);
+  var w = (typeof _r3dWarmLeft === 'function' && _r3dWarmLeft(G, 'water')) || _r3dWaterArrays(G);   /* the title's: worldwarm.js */
+  R3.waterMesh = w.a ? _r3dMeshUpload(gl, w.a) : null;
+  R3.waterTris = w.tris;
+}
+/* the sheet as arrays, and no GL: the title makes them for the next battle (render3d/worldwarm.js) */
+function _r3dWaterArrays(G) { return _r3SegBulk(function () {
   /* BULK GEOMETRY, so the model segment floor is lifted for the duration - see
      _r3SegBulk in r3d/primitives.js. A tree canopy at 24 sides instead of 10 took
      the static world from 1,049,608 triangles to 2,112,650, for shapes a few pixels
      across, on a batch that is drawn every frame and again from the sun. */
-  var R3 = window._R3D, gl = R3.gl, N = RTS_N, faces = [];
+  var N = RTS_N, faces = [];
   var half = RTS_TILE / 2, step = RTS_TILE / R3D_WATER_SUB;
   var P = RTS_PAL.water;
   function isWater(x, z) {
@@ -34672,15 +34743,8 @@ function _r3dWaterBuild(G) { return _r3SegBulk(function () {
       }
     }
   }
-  if (R3.waterMesh) {
-    gl.deleteBuffer(R3.waterMesh.p); gl.deleteBuffer(R3.waterMesh.n);
-    gl.deleteBuffer(R3.waterMesh.c);
-  }
-  _r3dSeaMask(G);
-  R3.waterMesh = faces.length ? _r3dBuildMesh(gl, faces) : null;
-  R3.waterTris = faces.length * 2;
-});
-}
+  return { a: faces.length ? _r3dMeshArrays(faces) : null, tris: faces.length * 2 };
+}); }
 /* The water mask the shoreline is cut from: one texel per cell, 255 on water, LINEAR. Rebuilt
    whenever the tide moves (core/tide.js bumps G.tideRev), so flats the sea has gone out from
    are cut out of the sheet and the ground under them shows - the coast walks out and back. */
@@ -35798,10 +35862,20 @@ function _r3dOreSums(G) {
   return out;
 }
 
-/* One chunk's crystals, or null if it has none. BULK GEOMETRY, so the model segment floor is
+/* One chunk's crystals, or null if it has none: its arrays (the title's, when it made them for
+   this map - render3d/worldwarm.js) put on the GPU. */
+function _r3dOreChunk(G, k) {
+  var R3 = window._R3D, A = (typeof _r3dWarmLeft === 'function' && _r3dWarmLeft(G, 'ore', k)) || _r3dOreArrays(G, k);
+  R3.oreBuilds = (R3.oreBuilds || 0) + 1;
+  if (!A.a) return null;
+  var m = _r3dMeshUpload(R3.gl, A.a);
+  m.x0 = A.x0; m.x1 = A.x1; m.z0 = A.z0; m.z1 = A.z1;
+  return m;
+}
+/* ...and those arrays, with its bounds, and no GL. BULK GEOMETRY, so the model segment floor is
    lifted for the duration - see _r3SegBulk in r3d/primitives.js. */
-function _r3dOreChunk(G, k) { return _r3SegBulk(function () {
-  var R3 = window._R3D, gl = R3.gl, N = RTS_N, C = Math.ceil(N / R3D_ORE_CHUNK);
+function _r3dOreArrays(G, k) { return _r3SegBulk(function () {
+  var N = RTS_N, C = Math.ceil(N / R3D_ORE_CHUNK);
   var cz = k / C | 0, cx = k % C, half = RTS_TILE / 2;
   var z0 = cz * R3D_ORE_CHUNK, z1 = Math.min(N, z0 + R3D_ORE_CHUNK);
   var x0 = cx * R3D_ORE_CHUNK, x1 = Math.min(N, x0 + R3D_ORE_CHUNK);
@@ -35818,13 +35892,10 @@ function _r3dOreChunk(G, k) { return _r3SegBulk(function () {
       _r3dLiftFrom(faces, o0, _rtsTileElev(tx, tz));
     }
   }
-  R3.oreBuilds = (R3.oreBuilds || 0) + 1;
-  if (!faces.length) return null;
-  var m = _r3dBuildMesh(gl, faces);
   /* the chunk's cells, and a tile beyond them for the crystals that lean out of the edge */
-  m.x0 = _rtsWX(x0) - half - RTS_TILE; m.x1 = _rtsWX(x1 - 1) + half + RTS_TILE;
-  m.z0 = _rtsWX(z0) - half - RTS_TILE; m.z1 = _rtsWX(z1 - 1) + half + RTS_TILE;
-  return m;
+  return { a: faces.length ? _r3dMeshArrays(faces) : null,
+           x0: _rtsWX(x0) - half - RTS_TILE, x1: _rtsWX(x1 - 1) + half + RTS_TILE,
+           z0: _rtsWX(z0) - half - RTS_TILE, z1: _rtsWX(z1 - 1) + half + RTS_TILE };
 }); }
 
 function _r3dOreFree(m) {
@@ -42451,9 +42522,15 @@ function _rtsGroundTake(G) {
    GL context, so the title makes them for the map its preview shows, a step at a time in tasks of
    RTS_WORLD_SLICE ms, and the battle's first frame only uploads them - if its map and scenery plan
    are the same ones (the key); any other map is built as before. A start that comes while the
-   job is part done finishes it there. window.RTS_WORLD_OFF turns it off. */
+   job is part done finishes it there. window.RTS_WORLD_OFF turns it off.
+
+   AND THE ORE AND THE SEA after it (render3d/ore3d.js _r3dOreArrays, world3d.js _r3dWaterArrays):
+   the first frame's other two builds, 180 ms of it here once the world was off it, are arrays
+   before they are GL too. The battle's first build takes the world (_r3dWorldTake), which leaves
+   the rest for the ore and the water to take in turn (_r3dWarmLeft) - each once, for that map. */
 var RTS_WORLD_SLICE = 8;
-var _r3dWorld = null;                                /* { key, it, parts, G, claim } - one map at a time */
+var _r3dWorld = null;                                /* { key, it, parts, ore, water, G, claim } - one map at a time */
+var _R3D_WARM_LEFT = null;                           /* what a battle's first build has still to take: { G, ore, water } */
 
 /* Everything the world's arrays read: the map's cells, heights and ore, the scenery plan's claims,
    the map size and the two before-picture switches. */
@@ -42484,6 +42561,22 @@ function _r3dMeshJoin(bits) {
   return { pos: pos, nrm8: nrm8, col8: col8, verts: nv, top: top };
 }
 
+/* The world, then the ore field a chunk at a time, then the sea's sheet: everything the first
+   frame's _r3dWorldTick builds that is arrays before it is GL. Each with the map as G, as the
+   world's steps are (_r3dWorldStep), because the height reads go through window._rtsG. */
+function* _r3dWarmSteps(G, claim) {
+  var parts = yield* _r3dWorldSteps(G, claim), ore = [], C = Math.ceil(RTS_N / R3D_ORE_CHUNK), k;
+  for (k = 0; k < C * C; k++) { ore.push(_r3dWithMap(G, _r3dOreArrays, k)); yield; }
+  var water = _r3dWithMap(G, _r3dWaterArrays);
+  return { parts: parts, ore: ore, water: water };
+}
+function _r3dWithMap(G, fn, k) {
+  var keep = window._rtsG;
+  window._rtsG = G;
+  try { return fn(G, k); } finally { window._rtsG = keep; }
+}
+function _r3dWarmDone(job, v) { job.parts = v.parts; job.ore = v.ore; job.water = v.water; }
+
 function _r3dWorldWarm(G) {
   if (window.RTS_WORLD_OFF || !G || !G.terrain || typeof _r3dSceneryPlan !== 'function') return;
   var keep = window._rtsG, claim;
@@ -42491,14 +42584,14 @@ function _r3dWorldWarm(G) {
   try { claim = _r3dSceneryPlan(G).claim; } finally { window._rtsG = keep; }
   var key = _r3dWorldKey(G, claim);
   if (!key || (_r3dWorld && _r3dWorld.key === key)) return;
-  var job = _r3dWorld = { key: key, it: _r3dWorldSteps(G, claim), parts: null, G: G, claim: claim };
+  var job = _r3dWorld = { key: key, it: _r3dWarmSteps(G, claim), parts: null, ore: null, water: null, G: G, claim: claim };
   (function slice() {
     if (_r3dWorld !== job || job.parts) return;
     var home = document.getElementById('rtsHome');
     if (!home || home.classList.contains('gone')) return;   /* a battle is up: it builds its own */
     var t0 = Date.now(), r;
     do { r = job.it.next(); } while (!r.done && Date.now() - t0 < RTS_WORLD_SLICE);
-    if (r.done) job.parts = r.value; else setTimeout(slice, 0);
+    if (r.done) _r3dWarmDone(job, r.value); else setTimeout(slice, 0);
   })();
 }
 
@@ -42506,11 +42599,74 @@ function _r3dWorldWarm(G) {
    once, and dropped either way: they are tens of megabytes and the battle has its own now. */
 function _r3dWorldTake(G, claim) {
   var job = _r3dWorld;
-  _r3dWorld = null;
+  _r3dWorld = null; _R3D_WARM_LEFT = null;
   if (!job || window.RTS_WORLD_OFF || job.key !== _r3dWorldKey(G, claim)) return null;
-  if (!job.parts) { var r; do r = job.it.next(); while (!r.done); job.parts = r.value; }
+  if (!job.parts) { var r; do r = job.it.next(); while (!r.done); _r3dWarmDone(job, r.value); }
+  _R3D_WARM_LEFT = { G: G, ore: job.ore, water: job.water };
   window._r3dWorldTook = job.key;                   /* for e2e/startcost */
   return job.parts;
+}
+/* What the title made for G after the world - ore chunk k's arrays and bounds, or the sea's - or
+   null; each taken once, so a later rebuild of that chunk (ore3d.js _r3dOreTick) makes its own. */
+function _r3dWarmLeft(G, kind, k) {
+  var L = _R3D_WARM_LEFT, v = null;
+  if (!L || L.G !== G) return null;
+  if (kind === 'water') { v = L.water; L.water = null; }
+  else if (L.ore) { v = L.ore[k] || null; L.ore[k] = null; }
+  return v;
+}
+</script>
+<script>/* render3d/glwarm.js - THE 3D RENDERER, MADE ON THE TITLE.
+
+   The renderer - its WebGL context, its programs and the targets the shadow and the occlusion draw
+   into - outlives a battle (render3d/present3d.js _r3dStart puts its canvas in each new battle's
+   slot), so only the first battle of a visit made it. That battle paid for it inside its start: the
+   context and ten programs, four of them on the first frame (the shadow cache, the ground's
+   material, the units' footing shade, the effects). And the first of those four to check its link
+   was also the first call that waited for the GPU to finish everything queued before it - the
+   ground's upload and the frame so far: 0.4-0.7 s here of a 1.5 s start, booked to a two-line
+   shader. With every program made ahead there is nothing in the first frame that waits.
+
+   So the title makes it while the player chooses, a step in each task of RTS_GL_SLICE ms, on a
+   canvas of its own that the battle's start then puts in its slot. A start that comes first
+   finishes the job (_r3dGlFinish); a context lost on the title before any battle used it is
+   dropped there and made again (present3d.js). e2e/startcost holds that the first battle compiles
+   no program at all. window.RTS_GLWARM_OFF turns it off. */
+var RTS_GL_SLICE = 8;
+var _R3D_GLWARM = null;            /* the title's job while it runs */
+
+function* _r3dGlWarmSteps() {
+  var cv = document.createElement('canvas');
+  cv.id = 'rtsCv3d'; cv.style.display = 'none';    /* as the battle's shell writes its own */
+  var R3 = yield* _r3dInitSteps(cv);
+  if (!R3) return null;
+  yield; _r3dShadowCacheInit(R3);                  /* the first frame's four: shadowcache3d.js, */
+  yield; _r3dMatMake(R3.gl, R3);                   /* terrain3d.js, */
+  yield; _r3dFootMake(R3.gl, R3);                  /* footing3d.js */
+  yield; _r3dFx2Make(R3.gl, R3);                   /* and fx3d.js, the effects' shaded path */
+  return R3;
+}
+function _r3dGlWarm() {
+  if (window._R3D || _R3D_GLWARM || window.RTS_GLWARM_OFF) return;
+  var job = _R3D_GLWARM = _r3dGlWarmSteps();
+  (function slice() {
+    if (_R3D_GLWARM !== job) return;
+    var home = document.getElementById('rtsHome');
+    if (!home || home.classList.contains('gone')) return;   /* a battle is up: _r3dStart finishes it */
+    var t0 = Date.now(), r;
+    try { do { r = job.next(); } while (!r.done && Date.now() - t0 < RTS_GL_SLICE); }
+    catch (e) { _R3D_GLWARM = null; return; }                /* the battle makes its own, as it did */
+    if (r.done) _R3D_GLWARM = null; else setTimeout(slice, 0);
+  })();
+}
+/* The title's renderer for the battle that is starting, finished here if it was part made; null
+   when the title made none. */
+function _r3dGlFinish() {
+  var job = _R3D_GLWARM, r;
+  _R3D_GLWARM = null;
+  if (!job) return null;
+  try { do r = job.next(); while (!r.done); } catch (e) { return null; }
+  return window._R3D || null;
 }
 </script>
 <script>/* preview.js - THE MAP BEFORE THE BATTLE: on the title, under START BATTLE, a thumbnail of the
@@ -42572,6 +42728,8 @@ function rtsMapPreview() {
   if (lbl) lbl.textContent = 'map ' + seed + ' · ' + N + ' cells';
   if (typeof _rtsGroundWarm === 'function') _rtsGroundWarm(G);   /* its ground, while the player chooses */
   if (typeof _r3dWorldWarm === 'function') _r3dWorldWarm(G);    /* ...and its trees: render3d/worldwarm.js */
+  if (typeof _rtsSpritesWarm === 'function') _rtsSpritesWarm();  /* ...and any battle's sprites: sprites/assemble.js */
+  if (typeof _r3dGlWarm === 'function') _r3dGlWarm();            /* ...and the 3D renderer: render3d/glwarm.js */
   return { seed: seed, n: N, order: G.order.slice() };
 }
 function rtsMapReroll() { rtsSeedRoll(); return rtsMapPreview(); }

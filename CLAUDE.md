@@ -109,6 +109,7 @@ Keep them small: if a file passes ~500 lines it wants splitting along its own ba
   projection contract), `post` (screen picking, colour cycle), `frame` (the frame walk), `fx`,
   `detail` (the legacy ground's grain), `icons`. The battlefield is WebGL only: `_r3dStart`
   (`render3d/present3d.js`) or `rtsOpen` refuses the match with a reason (`e2e/webgl`).
+- **The title makes the next battle ahead** in short steps (`render/groundwarm.js`, `render3d/worldwarm.js` trees/rock/ore/sea, `sprites/assemble.js` `_rtsSpritesWarm`, `render3d/glwarm.js` the renderer and its first frame's programs): `e2e/tapspeed` holds each step under `RTS_STEP_MAX`, `e2e/startcost` that each is taken and the first battle compiles no shader. A new first-frame build or program belongs in one.
 - `src/ui/` — `shell` (open/close/resize), `sidebar`, `input`, `select`, `hud`, `camera`, `pause` (P, game speed), `go` (a tappable line, Space), `wayline` (queued stops), `repeat` (a line that keeps building), `idlesel` (I, the idle army), `pad` + `padnav` + `padarmy` + `padradar` (a controller: the sticks move the map under a ring at its middle, A/X click and order there, A held sweeps a box, LB + d-pad keeps four teams, the d-pad rings the page's buttons and the radar, the pad rumbles; `RTS_PAD_LAYOUT` is the one table; `unit/pad`, `e2e/pad`, `e2e/padarmy`, `test/lib/pad.js` the stand-in pad)
   (panning + the main loop), `navigate` (right-drag grabs the map; a still right-click
   orders on release but as pressed; wheel and pinch zoom toward the pointer, `+`/`-` about the
@@ -119,8 +120,7 @@ Keep them small: if a file passes ~500 lines it wants splitting along its own ba
 - **The 3D camera has a yaw and a tilt (`render3d/cam3d.js`), so screen axes are not world
   axes.** Every projecting vertex shader splices `R3D_CAM_GLSL` and is set up by `_r3dCamU`;
   on the CPU go through `_rtsWorldToScreen`/`_rtsGroundAt`, `_r3dToCam`/`_r3dFromCam`, and
-  `_r3dBoundsNear`/`_r3dDepthKey` for "near" and "far". Never read world z as depth or world x
-  as across.
+  `_r3dBoundsNear`/`_r3dDepthKey` for "near" and "far". Never read world z as depth or world x as across.
 - **Graphics tiers (`render3d/quality3d.js`): gate the PASS with `_r3dQ(k)`, not an `*Amt`
   knob** - the knobs zero an effect for specs and still pay for it. The harness pins HIGH
   (`test/lib/game.js`); `e2e/quality` drives AUTO with its own frame times and counts sync calls,

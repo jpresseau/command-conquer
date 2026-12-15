@@ -187,20 +187,21 @@ function _r3dFxDrawSprites(G, cam, invD) {
   return drawn;
 }
 
+/* the shaded path's program and buffers - the title makes them ahead (render3d/glwarm.js) */
+function _r3dFx2Make(gl, R3) {
+  try {
+    R3.fx2P = _r3dProgram(gl, R3D_FX2_VS, R3D_FX2_FS);
+    R3.fx2BufM = gl.createBuffer(); R3.fx2BufL = gl.createBuffer(); R3.fx2IdxE = gl.createBuffer();
+    R3.fxV = _r3dFxView();
+  } catch (e) { R3.fx2P = null; }
+  return R3.fx2P;
+}
 /* THE SHADED PATH - see fxglsl3d.js and fxemit3d.js. RTS_FX_SPRITES puts the sprite quads back,
    which is the before-picture every effects spec measures against. */
 function _r3dFxDraw(G, cam, invD) {
   if (typeof RTS_FX_SPRITES !== 'undefined' && RTS_FX_SPRITES) return _r3dFxDrawSprites(G, cam, invD);
   var R3 = window._R3D, gl = R3.gl, V, i;
-  if (!R3.fx2P) {
-    if (R3.fx2Fail) return _r3dFxDrawSprites(G, cam, invD);
-    try {
-      R3.fx2P = _r3dProgram(gl, R3D_FX2_VS, R3D_FX2_FS);
-      R3.fx2BufM = gl.createBuffer(); R3.fx2BufL = gl.createBuffer(); R3.fx2IdxE = gl.createBuffer();
-      R3.fxV = _r3dFxView();
-    } catch (e) { R3.fx2P = null; R3.fx2Fail = 1; return _r3dFxDrawSprites(G, cam, invD); }
-    if (!R3.fx2P) { R3.fx2Fail = 1; return _r3dFxDrawSprites(G, cam, invD); }
-  }
+  if (!R3.fx2P && (R3.fx2Fail || !_r3dFx2Make(gl, R3))) { R3.fx2Fail = 1; return _r3dFxDrawSprites(G, cam, invD); }
   var P = R3.fx2P, emit = !!R3.fxEmitPass;
   V = R3.fxV;
 

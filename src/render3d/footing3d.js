@@ -110,17 +110,19 @@ function _r3dFootSend(gl, R3, P, A, n, cam, invD, amt) {
   for (i = 0; i < loc.length; i++) if (loc[i] >= 0) gl.disableVertexAttribArray(loc[i]);
 }
 
+/* the shade's program and buffer - the title makes them ahead (render3d/glwarm.js) */
+function _r3dFootMake(gl, R3) {
+  try { R3.footP = _r3dProgram(gl, _r3dRingVS(), _r3dFootFS()); } catch (e) { R3.footP = null; }
+  if (R3.footP && !R3.footBuf) R3.footBuf = gl.createBuffer();
+  return R3.footP;
+}
 function _r3dFootDraw(gl, R3, G, cam, invD, view) {
   var amt = R3.footAmt === undefined ? 1 : R3.footAmt;
   R3.foots = 0;
   if (!(amt > 0) || R3.footFail) return 0;
   var n = _r3dFootBuild(G, R3, view);
   if (!n) return 0;
-  if (!R3.footP) {
-    try { R3.footP = _r3dProgram(gl, _r3dRingVS(), _r3dFootFS()); } catch (e) { R3.footP = null; }
-    if (!R3.footP) { R3.footFail = 1; return 0; }
-    R3.footBuf = gl.createBuffer();
-  }
+  if (!R3.footP && !_r3dFootMake(gl, R3)) { R3.footFail = 1; return 0; }
   /* by night the whole map is in shade, and a unit's own is most of the way to it already */
   var P = R3.footP, night = (R3.sky && R3.sky.night) || 0;
   _r3dFootSend(gl, R3, P, R3.footA, n, cam, invD, Math.min(1, amt) * R3D_FOOT_A * (1 - 0.45 * night));

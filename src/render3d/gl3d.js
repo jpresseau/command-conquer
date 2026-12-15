@@ -236,8 +236,15 @@ var R3D_MESH_VS =
    beside the textures it samples and the mesh it draws, which is where it belonged anyway;
    _r3dInit below still builds it, because that is where every program is built. */
 
-function _r3dInit() {
-  var cv = document.getElementById('rtsCv3d');
+/* The renderer, on `cv` (the battle's #rtsCv3d when none is given). A step at a time for the title,
+   which makes it ahead of the first battle (render3d/glwarm.js); whole for everyone else. */
+function _r3dInit(cv) {
+  var it = _r3dInitSteps(cv), r;
+  do r = it.next(); while (!r.done);
+  return r.value;
+}
+function* _r3dInitSteps(cv) {
+  cv = cv || document.getElementById('rtsCv3d');
   if (!cv) return null;
   /* preserveDrawingBuffer, deliberately. Without it the buffer is discarded after each
      composite, which is invisible to a player but reads back BLACK in any capture - and this
@@ -258,6 +265,7 @@ function _r3dInit() {
   var gl = cv.getContext('webgl2', opts), gl2 = !!gl;
   if (!gl) { gl = cv.getContext('webgl', opts); gl2 = false; }
   if (!gl) return null;
+  yield;
   var R3;
   try {
     R3 = {
@@ -274,7 +282,9 @@ function _r3dInit() {
   /* The shadow map and the occlusion are the two parts of the mode allowed to fail on their
      own: a driver that will not give a render target still gets the world, just unshaded and
      unoccluded. */
+  yield;
   try { R3.shadowReady = _r3dShadowInit(R3); } catch (e) { R3.shadowReady = false; }
+  yield;
   try { R3.postReady = _r3dPostInit(R3); } catch (e) { R3.postReady = false; }
   _r3dWatchLoss(R3);                    /* a phone may take the context away: render3d/lost3d.js */
   window._R3D = R3;
