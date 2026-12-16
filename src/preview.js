@@ -59,6 +59,7 @@ function rtsMapPreview() {
   if (typeof _r3dWorldWarm === 'function') _r3dWorldWarm(G);    /* ...and its trees: render3d/worldwarm.js */
   if (typeof _rtsSpritesWarm === 'function') _rtsSpritesWarm();  /* ...and any battle's sprites: sprites/assemble.js */
   if (typeof _r3dGlWarm === 'function') _r3dGlWarm();            /* ...and the 3D renderer: render3d/glwarm.js */
+  if (typeof _rtsSndWarm === 'function') _rtsSndWarm();          /* ...and the sound's data: audio/warm.js */
   return { seed: seed, n: N, order: G.order.slice() };
 }
 function rtsMapReroll() { rtsSeedRoll(); return rtsMapPreview(); }

@@ -113,13 +113,14 @@ function _rtsMusicBar(M, t) {
 }
 
 /* Start the score: the stems, a room, the first bar's samples now and the rest in idle time. */
+var RTS_MUS_ROOM = [2.2, 23];       /* the music's room: seconds, seed (audio/warm.js makes it ahead) */
 function _rtsMusicBegin(A) {
   var ctx = A.ctx, M = { ctx: ctx, buf: (A.musBuf = A.musBuf || {}), built: 0, missed: 0, q: [], idle: false, live: [], stem: {},
     song: A.musSong || 0, bar: 0, bars: 0, step: 0, level: 0, below: 0, next: ctx.currentTime + 0.08, timer: 0 };
   M.out = ctx.createGain(); M.out.connect(A.mus);
   var verb = null;
   try {
-    var cv = ctx.createConvolver(), ir = _dspRoom(ctx.sampleRate, 2.2, 23), b = ctx.createBuffer(2, ir[0].length, ctx.sampleRate);
+    var cv = ctx.createConvolver(), ir = typeof _dspRoomAt === 'function' ? _dspRoomAt(ctx.sampleRate, RTS_MUS_ROOM) : _dspRoom(ctx.sampleRate, RTS_MUS_ROOM[0], RTS_MUS_ROOM[1]), b = ctx.createBuffer(2, ir[0].length, ctx.sampleRate);
     b.getChannelData(0).set(ir[0]); b.getChannelData(1).set(ir[1]);
     cv.buffer = b; verb = ctx.createGain(); var back = ctx.createGain(); back.gain.value = 0.6;
     verb.connect(cv); cv.connect(back); back.connect(M.out);

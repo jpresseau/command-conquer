@@ -47,6 +47,8 @@ function _rtsAudioInit() {
   if (!AC) return null;
   var ctx;
   try { ctx = new AC(); } catch (_e) { return null; }
+  /* this device's rate, for the title to make the sound's data at next time (audio/warm.js) */
+  if (typeof RTS_AUDIO_RATE_LS === 'string') try { window.localStorage.setItem(RTS_AUDIO_RATE_LS, String(ctx.sampleRate)); } catch (_e) {}
   var master = ctx.createGain(); master.gain.value = 0.9;
   /* THE LID: everything passes a compressor on its way out, then a soft clip, so a barrage is
      loud and stays clean. The clip is not optional: a compressor alone let sixty simultaneous

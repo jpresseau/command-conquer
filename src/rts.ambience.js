@@ -79,7 +79,7 @@ function _rtsAmbLoad(A, B, ms) {
   var t0 = Date.now();
   while (B.q.length && Date.now() - t0 < ms) {
     var k = B.q.shift(), L = RTS_LOOPS[k], sr = A.ctx.sampleRate / (L.div || 1), x = null;
-    try { x = _rtsLoopRender(k, sr); } catch (_e) { x = null; }
+    try { x = typeof _rtsLoopAt === 'function' ? _rtsLoopAt(k, sr) : _rtsLoopRender(k, sr); } catch (_e) { x = null; }   /* the title's: audio/warm.js */
     if (!x) continue;
     var two = !(x instanceof Float32Array), buf = A.ctx.createBuffer(two ? 2 : 1, two ? x[0].length : x.length, sr);
     buf.getChannelData(0).set(two ? x[0] : x);

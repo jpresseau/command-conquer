@@ -68,6 +68,10 @@ var RTS_STEP_MAX = 60;     /* ms one step of a title job may take here; the long
     var keepT = _RTS_TREES; _RTS_TREES = null;          /* the forest baked again, so its steps are timed */
     time('sprites', _rtsSpriteSteps());
     _RTS_TREES = keepT;
+    var keepS = { room: _RTS_SND.room, loop: _RTS_SND.loop };   /* the sound's data made again, so its steps are timed */
+    _RTS_SND.room = {}; _RTS_SND.loop = {};
+    time('sound', _rtsSndSteps(48000));
+    _RTS_SND.room = keepS.room; _RTS_SND.loop = keepS.loop;
     var keepR = window._R3D, gw = _r3dGlWarmSteps();    /* a renderer of its own, let go after */
     time('gl', gw);
     var made = window._R3D;
@@ -76,8 +80,8 @@ var RTS_STEP_MAX = 60;     /* ms one step of a title job may take here; the long
     return out;
   });
   S.ok('the title\'s jobs ran, in many steps (population)', !!steps && steps.ground.steps > 500 && steps.world.steps > 50 &&
-       steps.sprites.steps >= 10 && steps.gl.steps >= 6, JSON.stringify(steps));
-  S.ok('no step of any of them takes over ' + RTS_STEP_MAX + ' ms', !!steps && ['ground', 'world', 'sprites', 'gl'].every(function (k) { return steps[k].max < RTS_STEP_MAX; }), JSON.stringify(steps));
+       steps.sprites.steps >= 10 && steps.gl.steps >= 6 && steps.sound.steps >= 15, JSON.stringify(steps));
+  S.ok('no step of any of them takes over ' + RTS_STEP_MAX + ' ms', !!steps && ['ground', 'world', 'sprites', 'gl', 'sound'].every(function (k) { return steps[k].max < RTS_STEP_MAX; }), JSON.stringify(steps));
   S.ok('no page errors', !g.errors.length, g.errors.join(' | ') || 'none');
 
   await g.close();
