@@ -68,8 +68,17 @@ var S = new Suite('startcost');
   var gwarm = await p.evaluate(function () {
     var R3 = window._R3D;
     window.__warmSpr = _RTS_SPR; window.__warmR3 = R3; window.__compiles = 0;
-    var keep = _r3dProgram;
+    var keep = _r3dProgram, keepOpen = rtsOpen;
     _r3dProgram = function () { window.__compiles++; return keep.apply(this, arguments); };   /* counted from here: the start */
+    /* ...and read the moment the start returns, with the map as it opened: the battle runs on while
+       the spec waits for its tiles and its cover, and on a loaded machine long enough for a program
+       a later moment needs (a tread's first mark) and for walls the AI builds into the ground */
+    rtsOpen = function () {
+      var r = keepOpen.apply(this, arguments), G = window._rtsG;
+      window.__compilesAtOpen = window.__compiles;
+      window.__terrainAtOpen = G && G.terrain ? G.terrain.slice() : null;
+      return r;
+    };
     return { spr: !!_RTS_SPR, r3: !!R3, on: !!(R3 && R3.on),
              progs: R3 ? ['meshP', 'texP', 'shadP', 'matP', 'footP', 'fx2P'].filter(function (k) { return !!R3[k]; }).length : 0,
              cache: !!(R3 && R3.shadowCache !== undefined) };
@@ -112,7 +121,8 @@ var S = new Suite('startcost');
     o.plate = _rtsIconPlate(Sp, 'player'); o.plateBaked = Math.max(160, Math.ceil((big + 16) / 16) * 16);
     /* the ground the battle took is the title's, and the same pixels a fresh bake makes */
     o.took = !!window.__warmCv && _rtsR.terrain === window.__warmCv;
-    var fresh = _rtsBakeTerrain(window._rtsG), A = _rtsR.terrain.getContext('2d').getImageData(0, 0, fresh.width, fresh.height).data,
+    var Gat = Object.assign({}, window._rtsG, { terrain: window.__terrainAtOpen || window._rtsG.terrain });
+    var fresh = _rtsBakeTerrain(Gat), A = _rtsR.terrain.getContext('2d').getImageData(0, 0, fresh.width, fresh.height).data,
         B2 = fresh.getContext('2d').getImageData(0, 0, fresh.width, fresh.height).data, gd = 0;
     for (var gi = 0; gi < A.length; gi += 4) if (A[gi] !== B2[gi] || A[gi + 1] !== B2[gi + 1] || A[gi + 2] !== B2[gi + 2]) gd++;
     o.groundDiff = { n: gd, w: fresh.width, same: fresh.width === _rtsR.terrain.width };
@@ -148,7 +158,7 @@ var S = new Suite('startcost');
     });
     o.spr = { same: !!W2 && _rtsSprites() === W2, compared: sn, diff: sd };
     /* the renderer the battle drew with is the title's, and the start compiled nothing */
-    o.gl = { same: window._R3D === window.__warmR3, on: !!window._R3D.on, compiles: window.__compiles };
+    o.gl = { same: window._R3D === window.__warmR3, on: !!window._R3D.on, compiles: window.__compilesAtOpen, later: window.__compiles };
     var ic = window._rtsUI.icons;
     o.iconLazy = !baked(ic, 'cruiser'); var url = ic.cruiser; o.iconMade = baked(ic, 'cruiser') && /^data:image\/png/.test(url);
     return o;
@@ -192,7 +202,7 @@ var S = new Suite('startcost');
   S.ok('...and its pictures are the ones a fresh bake makes', out.spr.diff === 0 && out.spr.compared === 9, JSON.stringify(out.spr));
   S.ok('SHADERS: the title made the 3D renderer and its first frame\'s programs while it waited', gwarm.r3 && !gwarm.on && gwarm.progs === 6 && gwarm.cache, JSON.stringify(gwarm));
   S.ok('...the battle drew with that renderer', out.gl.same && out.gl.on, JSON.stringify(out.gl));
-  S.ok('...and opening it compiled no program at all', out.gl.compiles === 0, JSON.stringify(out.gl));
+  S.ok('...and opening it compiled no program at all', out.gl.compiles === 0, JSON.stringify(out.gl));   /* undefined: the start was not seen */
   S.ok('SOUND: a suspended context is running again after a tap', snd.was === 'suspended' && snd.now === 'running', JSON.stringify(snd));
   S.ok('no page errors', !g.errors.length, g.errors.join(' | ') || 'none');
 

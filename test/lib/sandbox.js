@@ -81,7 +81,9 @@ function _shim(g, extra) {
   g.localStorage = {
     getItem: function (k) { return Object.prototype.hasOwnProperty.call(g._store, k) ? g._store[k] : null; },
     setItem: function (k, v) { g._store[k] = String(v); },
-    removeItem: function (k) { delete g._store[k]; }
+    removeItem: function (k) { delete g._store[k]; },
+    key: function (i) { var ks = Object.keys(g._store); return i >= 0 && i < ks.length ? ks[i] : null; },   /* the Storage API's walk */
+    get length() { return Object.keys(g._store).length; }
   };
   /* Anything DOM-shaped throws rather than returning a convincing null: a unit test that
      silently exercises a stub is worse than one that refuses to run. */

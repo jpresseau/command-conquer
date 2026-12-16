@@ -65,16 +65,23 @@ var S = new Suite('daily');
   /* ---------- the result ---------- */
   var card = await p.evaluate(function () {
     var G = window._rtsG;
+    /* the two days before were won too: today's win makes a run of three */
+    var d1 = rtsDailyBefore(rtsDailyDate()), d2 = rtsDailyBefore(d1);
+    localStorage.setItem('bw.daily.' + d1, JSON.stringify({ won: true, secs: 900, lost: 3, killed: 20 }));
+    localStorage.setItem('bw.daily.' + d2, JSON.stringify({ won: true, secs: 480, lost: 3, killed: 20 }));
     if (window._rtsUI) window._rtsUI.dead = true;
     G.t = 612; G.over = 'win'; G.stats.killed = 41; G.stats.lostU = 9;
     _rtsSyncSidebar(0);
     var line = document.getElementById('rtsDailyLine'), btn = line && line.parentNode.querySelector('button');
     var r = btn && btn.getBoundingClientRect();
+    var rec = document.querySelector('.daily .rec');
     return { line: line ? line.textContent : null, x: r && r.left + r.width / 2, y: r && r.top + r.height / 2,
-             stored: localStorage.getItem('bw.daily.' + rtsDailyDate()) };
+             stored: localStorage.getItem('bw.daily.' + rtsDailyDate()), rec: rec ? rec.textContent : null };
   });
   S.ok('the end card carries the day\'s line', !!card.line && card.line.indexOf(before.spec.date) >= 0 && /Victory in 10:12/.test(card.line), JSON.stringify(card.line));
   S.ok('...and keeps it as the day\'s best', !!card.stored && JSON.parse(card.stored).won === true, card.stored);
+  S.ok('...with the run of days won on the line to share', !!card.line && /· 3-day streak$/.test(card.line), JSON.stringify(card.line));
+  S.ok('...and the record across the days under it', card.rec === 'Daily record: 3 of 3 days won \u00b7 3 in a row \u00b7 fastest victory 8:00.', JSON.stringify(card.rec));
   if (card.x) await p.mouse.click(card.x, card.y);
   await p.waitForFunction(function () { var b = document.querySelector('.daily button'); return b && b.textContent === 'COPIED'; }, null, { timeout: 5000 }).catch(function () {});
   var clip = await p.evaluate(function () { return navigator.clipboard.readText().catch(function () { return null; }); });
@@ -103,6 +110,7 @@ var S = new Suite('daily');
   S.ok('quitting gives the player their own army and difficulty again', home.title && home.army === before.mine && home.diff === before.diff && !home.daily,
        JSON.stringify({ army: home.army, diff: home.diff }) + ' (theirs ' + before.mine + ', ' + before.diff + ')');
   S.ok('...and the button now shows the day\'s best', /Your best: victory in 10:12/.test(home.note), home.note);
+  S.ok('...and the run of days won', / 3 days won in a row\.$/.test(home.note), home.note);
 
   S.ok('no page errors', !g.errors.length, g.errors.join(' | ') || 'none');
   await g.close();
