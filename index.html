@@ -1044,7 +1044,7 @@ html,body{margin:0;padding:0;height:100%;background:#05080e;overflow:hidden}
   <div id="rtsErr"></div>
   </div>
   <!-- Which build this is. Stamped by build.py; see build_stamp() there for why it exists. -->
-  <div id="rtsBuild" title="build">02e2f8c · 2026-12-16</div>
+  <div id="rtsBuild" title="build">be4f89e · 2026-12-16</div>
 </div>
 
 <script>/* lsmove.js - THE GAME'S SETTINGS LIVE UNDER ITS OWN PREFIX. Six apps share this origin and so
@@ -10855,8 +10855,15 @@ function _dspLayerBubble(out, sr, o) {
    reflections, then a tail of noise that dies away and darkens as it goes, the two channels
    drawn apart so the space has width. Rendered once, for a ConvolverNode (audio/mix.js). */
 function _dspRoom(sr, sec, seed) {
+  var it = _dspRoomSteps(sr, sec, seed), r;
+  do r = it.next(); while (!r.done);
+  return r.value;
+}
+/* ...a channel a step, for the title, which makes the rooms ahead of a battle (audio/warm.js) */
+function* _dspRoomSteps(sr, sec, seed) {
   var n = Math.round(sec * sr), rng = _dspRng(seed || 7), out = [new Float32Array(n), new Float32Array(n)];
   for (var ch = 0; ch < 2; ch++) {
+    if (ch) yield;
     var x = out[ch], lp = 0;
     for (var i = 0; i < n; i++) {
       var t = i / sr, k = 0.55 - 0.45 * Math.min(1, t / sec);   /* the tail darkens */
@@ -11312,11 +11319,12 @@ var RTS_CAT_BUS = {
 
 /* The chain, built once with the context: category buses into the effects bus, a room, and the
    compressor the master feeds (rts.audio.js). */
+var RTS_MIX_ROOM = [1.6, 11];       /* the effects' room: seconds, seed (audio/warm.js makes it ahead) */
 function _rtsMixInit(A) {
   if (A.mix) return A.mix;
   var ctx = A.ctx, M = { cat: {}, voices: [], verbIn: null };
   try {
-    var cv = ctx.createConvolver(), ir = _dspRoom(ctx.sampleRate, 1.6, 11);
+    var cv = ctx.createConvolver(), ir = typeof _dspRoomAt === 'function' ? _dspRoomAt(ctx.sampleRate, RTS_MIX_ROOM) : _dspRoom(ctx.sampleRate, RTS_MIX_ROOM[0], RTS_MIX_ROOM[1]);
     var b = ctx.createBuffer(2, ir[0].length, ctx.sampleRate);
     b.getChannelData(0).set(ir[0]); b.getChannelData(1).set(ir[1]);
     cv.buffer = b;
@@ -11826,13 +11834,14 @@ function _rtsMusicBar(M, t) {
 }
 
 /* Start the score: the stems, a room, the first bar's samples now and the rest in idle time. */
+var RTS_MUS_ROOM = [2.2, 23];       /* the music's room: seconds, seed (audio/warm.js makes it ahead) */
 function _rtsMusicBegin(A) {
   var ctx = A.ctx, M = { ctx: ctx, buf: (A.musBuf = A.musBuf || {}), built: 0, missed: 0, q: [], idle: false, live: [], stem: {},
     song: A.musSong || 0, bar: 0, bars: 0, step: 0, level: 0, below: 0, next: ctx.currentTime + 0.08, timer: 0 };
   M.out = ctx.createGain(); M.out.connect(A.mus);
   var verb = null;
   try {
-    var cv = ctx.createConvolver(), ir = _dspRoom(ctx.sampleRate, 2.2, 23), b = ctx.createBuffer(2, ir[0].length, ctx.sampleRate);
+    var cv = ctx.createConvolver(), ir = typeof _dspRoomAt === 'function' ? _dspRoomAt(ctx.sampleRate, RTS_MUS_ROOM) : _dspRoom(ctx.sampleRate, RTS_MUS_ROOM[0], RTS_MUS_ROOM[1]), b = ctx.createBuffer(2, ir[0].length, ctx.sampleRate);
     b.getChannelData(0).set(ir[0]); b.getChannelData(1).set(ir[1]);
     cv.buffer = b; verb = ctx.createGain(); var back = ctx.createGain(); back.gain.value = 0.6;
     verb.connect(cv); cv.connect(back); back.connect(M.out);
@@ -11903,22 +11912,26 @@ function _dspLoop(y, sr, sec, x) {
 function _dspFit(f, sec) { return Math.max(1, Math.round(f * sec)) / sec; }
 
 var RTS_LOOPS = {
-  rain: { div: 2, sec: 4, stereo: true, fn: function (sr, rng, sec) {
+  rain: { div: 2, sec: 4, stereo: true, fn: function* (sr, rng, sec) {   /* a layer a step: audio/warm.js */
     var o = new Float32Array(Math.round((sec + 1) * sr));
     _dspLayerNoise(o, sr, rng, { dur: sec + 1, amp: 0.7, a: 0.001, tau: 1e9, color: 'pink', type: 'hp', f0: 500, type2: 'lp', g0: 8000 });
+    yield;
     _dspLayerCrackle(o, sr, rng, { dur: sec + 1, amp: 0.5, rate: 380, tau: 1e9, type: 'bp', f0: 3200, f1: 4200, q: 1.4 });
+    yield;
     _dspLayerNoise(o, sr, rng, { dur: sec + 1, amp: 0.25, a: 0.001, tau: 1e9, color: 'brown', type: 'lp', f0: 500, wob: 1.5, wd: 0.3 });
     return o;
   } },
-  wind: { div: 4, sec: 9, stereo: true, fn: function (sr, rng, sec) {
+  wind: { div: 4, sec: 9, stereo: true, fn: function* (sr, rng, sec) {   /* a layer a step: audio/warm.js */
     var o = new Float32Array(Math.round((sec + 1.5) * sr));
     _dspLayerNoise(o, sr, rng, { dur: sec + 1.5, amp: 0.9, a: 0.001, tau: 1e9, color: 'brown', type: 'lp', f0: 600, wob: 0.35, wd: 0.6 });
+    yield;
     _dspLayerNoise(o, sr, rng, { dur: sec + 1.5, amp: 0.25, a: 0.001, tau: 1e9, color: 'pink', type: 'bp', f0: 720, f1: 900, q: 7, wob: 0.5, wd: 0.85 });
     return o;
   } },
-  sand: { div: 2, sec: 4, stereo: true, fn: function (sr, rng, sec) {
+  sand: { div: 2, sec: 4, stereo: true, fn: function* (sr, rng, sec) {   /* a layer a step: audio/warm.js */
     var o = new Float32Array(Math.round((sec + 1) * sr));
     _dspLayerNoise(o, sr, rng, { dur: sec + 1, amp: 0.7, a: 0.001, tau: 1e9, type: 'hp', f0: 2200, type2: 'lp', g0: 9000, wob: 0.8, wd: 0.5 });
+    yield;
     _dspLayerCrackle(o, sr, rng, { dur: sec + 1, amp: 0.4, rate: 1500, tau: 1e9, type: 'hp', f0: 4000 });
     return o;
   } },
@@ -12007,16 +12020,28 @@ var RTS_LOOPS = {
 
 /* One loop, rendered: a Float32Array, or [left, right] for a stereo one, each side its own seed. */
 function _rtsLoopRender(name, sr) {
+  var it = _rtsLoopSteps(name, sr), r;
+  do r = it.next(); while (!r.done);
+  return r.value;
+}
+/* ...in steps - a side, and in the long ones a layer, at a time - for the title, which makes the
+   loops ahead of the first battle (audio/warm.js). A recipe is a plain function or a generator
+   with a yield between its layers; either way the same samples in the same order. */
+function* _rtsLoopSteps(name, sr) {
   var L = RTS_LOOPS[name];
   if (!L) return null;
   var x = 0.3;
-  function side(seed) {
+  function* side(seed) {
     var y = L.fn(sr, _dspRng(seed), L.sec);
+    if (y && typeof y.next === 'function') { var r; while (!(r = y.next()).done) yield; y = r.value; }
     return _dspNorm(_dspLoop(y, sr, L.sec, x), 0.8);
   }
   var seed = 0;
   for (var i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) >>> 0;
-  return L.stereo ? [side(seed + 1), side(seed + 2)] : side(seed + 1);
+  if (!L.stereo) return yield* side(seed + 1);
+  var a = yield* side(seed + 1);
+  yield;
+  return [a, yield* side(seed + 2)];
 }
 </script>
 <script>/* BREACHWATER - audio. Everything here is SYNTHESIZED: there is not a single sampled asset in the
@@ -12068,6 +12093,8 @@ function _rtsAudioInit() {
   if (!AC) return null;
   var ctx;
   try { ctx = new AC(); } catch (_e) { return null; }
+  /* this device's rate, for the title to make the sound's data at next time (audio/warm.js) */
+  if (typeof RTS_AUDIO_RATE_LS === 'string') try { window.localStorage.setItem(RTS_AUDIO_RATE_LS, String(ctx.sampleRate)); } catch (_e) {}
   var master = ctx.createGain(); master.gain.value = 0.9;
   /* THE LID: everything passes a compressor on its way out, then a soft clip, so a barrage is
      loud and stays clean. The clip is not optional: a compressor alone let sixty simultaneous
@@ -12271,7 +12298,7 @@ function _rtsAmbLoad(A, B, ms) {
   var t0 = Date.now();
   while (B.q.length && Date.now() - t0 < ms) {
     var k = B.q.shift(), L = RTS_LOOPS[k], sr = A.ctx.sampleRate / (L.div || 1), x = null;
-    try { x = _rtsLoopRender(k, sr); } catch (_e) { x = null; }
+    try { x = typeof _rtsLoopAt === 'function' ? _rtsLoopAt(k, sr) : _rtsLoopRender(k, sr); } catch (_e) { x = null; }   /* the title's: audio/warm.js */
     if (!x) continue;
     var two = !(x instanceof Float32Array), buf = A.ctx.createBuffer(two ? 2 : 1, two ? x[0].length : x.length, sr);
     buf.getChannelData(0).set(two ? x[0] : x);
@@ -12385,6 +12412,67 @@ function _rtsAmbTick(dt) {
     B.strike = s.n;
     try { _rtsSfxPlay('thunder', A.ctx.currentTime); } catch (_e) {}   /* the helpers' envelopes start now */
   }
+}
+</script>
+<script>/* audio/warm.js - THE SOUND'S DATA, MADE ON THE TITLE.
+
+   Opening the first battle made the sound's heavy data there: the mix's room and the music's room
+   (audio/dsp.js _dspRoom: 19 and 43 ms here) and the first ambience loop (rain, 77 ms) - and the
+   other loops in the battle's first idle moments, each a long task of its own (wind, 91 ms). All
+   of it is samples from a seed and a sample rate, so the title makes them while the player chooses,
+   in steps (dsp.js _dspRoomSteps, loops.js _rtsLoopSteps), and the battle takes what was made for
+   its context's rate, each array once (_dspRoomAt, _rtsLoopAt). The same samples either way.
+
+   NO AUDIO ON THE TITLE: no AudioContext is made here, so nothing about the device's sound changes
+   before START. The rate is the one this device's last context ran at (RTS_AUDIO_RATE_LS, kept by
+   rts.audio.js), or 48 kHz - a phone's - before there has been one; made at another rate, the arrays
+   are simply not taken. The music's room is made for every battle, as music.js makes one each start;
+   the mix's room and the loops only until a battle has made the context, which keeps them.
+   window.RTS_SND_OFF turns it off. */
+var RTS_AUDIO_RATE_LS = 'bw.audioRate';
+var RTS_SND_SLICE = 8;
+var _RTS_SND = { room: {}, loop: {}, job: null };
+
+function _rtsSndRate() {
+  if (_rtsA && _rtsA.ctx) return _rtsA.ctx.sampleRate;   /* the live context's, once a battle made one */
+  var r = 0;
+  try { r = +window.localStorage.getItem(RTS_AUDIO_RATE_LS) || 0; } catch (e) {}
+  return r >= 8000 && r <= 384000 ? r : 48000;
+}
+/* what the title made for these, taken once; else made here, as before */
+function _dspRoomAt(sr, room) {
+  var k = sr + '|' + room.join('|'), v = _RTS_SND.room[k];
+  if (v) { delete _RTS_SND.room[k]; return v; }
+  return _dspRoom(sr, room[0], room[1]);
+}
+function _rtsLoopAt(name, sr) {
+  var k = name + '|' + sr, v = _RTS_SND.loop[k];
+  if (v) { delete _RTS_SND.loop[k]; return v; }
+  return _rtsLoopRender(name, sr);
+}
+function* _rtsSndSteps(sr) {
+  var S = _RTS_SND, mix = sr + '|' + RTS_MIX_ROOM.join('|'), mus = sr + '|' + RTS_MUS_ROOM.join('|'), k;
+  if (!_rtsA && !S.room[mix]) S.room[mix] = yield* _dspRoomSteps(sr, RTS_MIX_ROOM[0], RTS_MIX_ROOM[1]);   /* with the context: once */
+  if (!S.room[mus]) { yield; S.room[mus] = yield* _dspRoomSteps(sr, RTS_MUS_ROOM[0], RTS_MUS_ROOM[1]); }   /* every battle's */
+  if (_rtsA && _rtsA.amb) return;                   /* the loops are loaded, and kept */
+  for (k in RTS_LOOPS) {
+    var lr = sr / (RTS_LOOPS[k].div || 1);          /* the rate the ambience plays it at (rts.ambience.js) */
+    if (S.loop[k + '|' + lr]) continue;
+    yield;
+    S.loop[k + '|' + lr] = yield* _rtsLoopSteps(k, lr);
+  }
+}
+function _rtsSndWarm() {
+  if (_RTS_SND.job || window.RTS_SND_OFF) return;
+  var job = _RTS_SND.job = _rtsSndSteps(_rtsSndRate());
+  (function slice() {
+    if (_RTS_SND.job !== job) return;
+    var home = document.getElementById('rtsHome');
+    if (!home || home.classList.contains('gone')) { _RTS_SND.job = null; return; }   /* a battle makes what is missing */
+    var t0 = Date.now(), r;
+    do { r = job.next(); } while (!r.done && Date.now() - t0 < RTS_SND_SLICE);
+    if (r.done) _RTS_SND.job = null; else setTimeout(slice, 0);
+  })();
 }
 </script>
 <script>/* BREACHWATER - the simulation core. src/core is pure game state + logic; there is no rendering
@@ -42778,6 +42866,7 @@ function rtsMapPreview() {
   if (typeof _r3dWorldWarm === 'function') _r3dWorldWarm(G);    /* ...and its trees: render3d/worldwarm.js */
   if (typeof _rtsSpritesWarm === 'function') _rtsSpritesWarm();  /* ...and any battle's sprites: sprites/assemble.js */
   if (typeof _r3dGlWarm === 'function') _r3dGlWarm();            /* ...and the 3D renderer: render3d/glwarm.js */
+  if (typeof _rtsSndWarm === 'function') _rtsSndWarm();          /* ...and the sound's data: audio/warm.js */
   return { seed: seed, n: N, order: G.order.slice() };
 }
 function rtsMapReroll() { rtsSeedRoll(); return rtsMapPreview(); }

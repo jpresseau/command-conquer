@@ -33,22 +33,26 @@ function _dspLoop(y, sr, sec, x) {
 function _dspFit(f, sec) { return Math.max(1, Math.round(f * sec)) / sec; }
 
 var RTS_LOOPS = {
-  rain: { div: 2, sec: 4, stereo: true, fn: function (sr, rng, sec) {
+  rain: { div: 2, sec: 4, stereo: true, fn: function* (sr, rng, sec) {   /* a layer a step: audio/warm.js */
     var o = new Float32Array(Math.round((sec + 1) * sr));
     _dspLayerNoise(o, sr, rng, { dur: sec + 1, amp: 0.7, a: 0.001, tau: 1e9, color: 'pink', type: 'hp', f0: 500, type2: 'lp', g0: 8000 });
+    yield;
     _dspLayerCrackle(o, sr, rng, { dur: sec + 1, amp: 0.5, rate: 380, tau: 1e9, type: 'bp', f0: 3200, f1: 4200, q: 1.4 });
+    yield;
     _dspLayerNoise(o, sr, rng, { dur: sec + 1, amp: 0.25, a: 0.001, tau: 1e9, color: 'brown', type: 'lp', f0: 500, wob: 1.5, wd: 0.3 });
     return o;
   } },
-  wind: { div: 4, sec: 9, stereo: true, fn: function (sr, rng, sec) {
+  wind: { div: 4, sec: 9, stereo: true, fn: function* (sr, rng, sec) {   /* a layer a step: audio/warm.js */
     var o = new Float32Array(Math.round((sec + 1.5) * sr));
     _dspLayerNoise(o, sr, rng, { dur: sec + 1.5, amp: 0.9, a: 0.001, tau: 1e9, color: 'brown', type: 'lp', f0: 600, wob: 0.35, wd: 0.6 });
+    yield;
     _dspLayerNoise(o, sr, rng, { dur: sec + 1.5, amp: 0.25, a: 0.001, tau: 1e9, color: 'pink', type: 'bp', f0: 720, f1: 900, q: 7, wob: 0.5, wd: 0.85 });
     return o;
   } },
-  sand: { div: 2, sec: 4, stereo: true, fn: function (sr, rng, sec) {
+  sand: { div: 2, sec: 4, stereo: true, fn: function* (sr, rng, sec) {   /* a layer a step: audio/warm.js */
     var o = new Float32Array(Math.round((sec + 1) * sr));
     _dspLayerNoise(o, sr, rng, { dur: sec + 1, amp: 0.7, a: 0.001, tau: 1e9, type: 'hp', f0: 2200, type2: 'lp', g0: 9000, wob: 0.8, wd: 0.5 });
+    yield;
     _dspLayerCrackle(o, sr, rng, { dur: sec + 1, amp: 0.4, rate: 1500, tau: 1e9, type: 'hp', f0: 4000 });
     return o;
   } },
@@ -137,14 +141,26 @@ var RTS_LOOPS = {
 
 /* One loop, rendered: a Float32Array, or [left, right] for a stereo one, each side its own seed. */
 function _rtsLoopRender(name, sr) {
+  var it = _rtsLoopSteps(name, sr), r;
+  do r = it.next(); while (!r.done);
+  return r.value;
+}
+/* ...in steps - a side, and in the long ones a layer, at a time - for the title, which makes the
+   loops ahead of the first battle (audio/warm.js). A recipe is a plain function or a generator
+   with a yield between its layers; either way the same samples in the same order. */
+function* _rtsLoopSteps(name, sr) {
   var L = RTS_LOOPS[name];
   if (!L) return null;
   var x = 0.3;
-  function side(seed) {
+  function* side(seed) {
     var y = L.fn(sr, _dspRng(seed), L.sec);
+    if (y && typeof y.next === 'function') { var r; while (!(r = y.next()).done) yield; y = r.value; }
     return _dspNorm(_dspLoop(y, sr, L.sec, x), 0.8);
   }
   var seed = 0;
   for (var i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) >>> 0;
-  return L.stereo ? [side(seed + 1), side(seed + 2)] : side(seed + 1);
+  if (!L.stereo) return yield* side(seed + 1);
+  var a = yield* side(seed + 1);
+  yield;
+  return [a, yield* side(seed + 2)];
 }

@@ -210,8 +210,15 @@ function _dspLayerBubble(out, sr, o) {
    reflections, then a tail of noise that dies away and darkens as it goes, the two channels
    drawn apart so the space has width. Rendered once, for a ConvolverNode (audio/mix.js). */
 function _dspRoom(sr, sec, seed) {
+  var it = _dspRoomSteps(sr, sec, seed), r;
+  do r = it.next(); while (!r.done);
+  return r.value;
+}
+/* ...a channel a step, for the title, which makes the rooms ahead of a battle (audio/warm.js) */
+function* _dspRoomSteps(sr, sec, seed) {
   var n = Math.round(sec * sr), rng = _dspRng(seed || 7), out = [new Float32Array(n), new Float32Array(n)];
   for (var ch = 0; ch < 2; ch++) {
+    if (ch) yield;
     var x = out[ch], lp = 0;
     for (var i = 0; i < n; i++) {
       var t = i / sr, k = 0.55 - 0.45 * Math.min(1, t / sec);   /* the tail darkens */

@@ -31,11 +31,12 @@ var RTS_CAT_BUS = {
 
 /* The chain, built once with the context: category buses into the effects bus, a room, and the
    compressor the master feeds (rts.audio.js). */
+var RTS_MIX_ROOM = [1.6, 11];       /* the effects' room: seconds, seed (audio/warm.js makes it ahead) */
 function _rtsMixInit(A) {
   if (A.mix) return A.mix;
   var ctx = A.ctx, M = { cat: {}, voices: [], verbIn: null };
   try {
-    var cv = ctx.createConvolver(), ir = _dspRoom(ctx.sampleRate, 1.6, 11);
+    var cv = ctx.createConvolver(), ir = typeof _dspRoomAt === 'function' ? _dspRoomAt(ctx.sampleRate, RTS_MIX_ROOM) : _dspRoom(ctx.sampleRate, RTS_MIX_ROOM[0], RTS_MIX_ROOM[1]);
     var b = ctx.createBuffer(2, ir[0].length, ctx.sampleRate);
     b.getChannelData(0).set(ir[0]); b.getChannelData(1).set(ir[1]);
     cv.buffer = b;
